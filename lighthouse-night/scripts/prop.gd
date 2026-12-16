@@ -45,8 +45,15 @@ func setup(p_kind: String) -> void:
 	value = def["value"]
 	fuel = def["fuel"]
 	radius = 0.2
+	var model: Dictionary = def["model"]
 	for part: Dictionary in def["parts"]:
-		_add_part(part)
+		_add_part(part, model.is_empty())
+	if not model.is_empty():
+		var instance: Node3D = (load(model["path"]) as PackedScene).instantiate()
+		instance.scale = Vector3.ONE * float(model["scale"])
+		instance.position = model["offset"]
+		instance.rotation_degrees = model["rotation"]
+		add_child(instance)
 
 
 func _ready() -> void:
@@ -243,7 +250,10 @@ func _play_fx(sound: String) -> void:
 
 # --- Looks ------------------------------------------------------------------------------------------
 
-func _add_part(part: Dictionary) -> void:
+## One shape of an item: collision if it's solid, and drawn if `visible` (items without a model).
+func _add_part(part: Dictionary, visible_part: bool) -> void:
+	if not part["solid"] and not visible_part:
+		return
 	var size: Vector3 = part["size"]
 	var pos: Vector3 = part["pos"]
 	var rot: Vector3 = part.get("rot", Vector3.ZERO)
@@ -274,15 +284,20 @@ func _add_part(part: Dictionary) -> void:
 			shape = SphereShape3D.new()
 			shape.radius = minf(size.x, minf(size.y, size.z)) * 0.5
 
-	var material := StandardMaterial3D.new()
-	material.albedo_color = part["color"]
-	material.roughness = 0.7
-	mesh.material = material
-
-	var mesh_instance := MeshInstance3D.new()
-	mesh_instance.mesh = mesh
-	mesh_instance.transform = mesh_xform
-	add_child(mesh_instance)
+	if visible_part:
+		var color: Color = part["color"]
+		var material := StandardMaterial3D.new()
+		material.albedo_color = color
+		material.roughness = 0.7
+		if color.a < 1.0:  # glass
+			material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			material.roughness = 0.05
+			material.metallic_specular = 1.0
+		mesh.material = material
+		var mesh_instance := MeshInstance3D.new()
+		mesh_instance.mesh = mesh
+		mesh_instance.transform = mesh_xform
+		add_child(mesh_instance)
 
 	if part["solid"]:
 		var collision := CollisionShape3D.new()

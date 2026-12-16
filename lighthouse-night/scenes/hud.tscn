@@ -1,421 +1,838 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/hud.gd" id="1_hud"]
+[ext_resource type="Script" path="res://scripts/settings_panel.gd" id="2_settings_panel"]
+[ext_resource type="Texture2D" path="res://ui/icons/crosshair.svg" id="3_crosshair"]
+[ext_resource type="Texture2D" path="res://ui/icons/moon.svg" id="4_moon"]
+[ext_resource type="Texture2D" path="res://ui/icons/coin.svg" id="5_coin"]
+[ext_resource type="Texture2D" path="res://ui/icons/keeper.svg" id="6_keeper"]
+[ext_resource type="Texture2D" path="res://ui/icons/oil.svg" id="7_oil"]
+[ext_resource type="Texture2D" path="res://ui/icons/glass.svg" id="8_glass"]
 
-[sub_resource type="StyleBoxFlat" id="panel_style"]
-content_margin_left = 14.0
-content_margin_top = 10.0
-content_margin_right = 14.0
-content_margin_bottom = 10.0
-bg_color = Color(0.06, 0.05, 0.1, 0.55)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
+[sub_resource type="StyleBoxFlat" id="styleboxflat_1"]
+bg_color = Color(0.55, 0.65, 0.95, 1)
+border_width_left = 0
+border_width_top = 0
+border_width_right = 0
+border_width_bottom = 0
+corner_radius_top_left = 7
+corner_radius_top_right = 7
+corner_radius_bottom_right = 7
+corner_radius_bottom_left = 7
+content_margin_left = 0
+content_margin_right = 0
+content_margin_top = 0
+content_margin_bottom = 0
 
-[sub_resource type="StyleBoxFlat" id="dim_style"]
-bg_color = Color(0, 0, 0, 0.55)
+[sub_resource type="StyleBoxFlat" id="styleboxflat_2"]
+bg_color = Color(1, 0.65, 0.17, 1)
+border_width_left = 0
+border_width_top = 0
+border_width_right = 0
+border_width_bottom = 0
+corner_radius_top_left = 7
+corner_radius_top_right = 7
+corner_radius_bottom_right = 7
+corner_radius_bottom_left = 7
+content_margin_left = 0
+content_margin_right = 0
+content_margin_top = 0
+content_margin_bottom = 0
 
-[sub_resource type="StyleBoxFlat" id="shop_style"]
-content_margin_left = 18.0
-content_margin_top = 14.0
-content_margin_right = 18.0
-content_margin_bottom = 14.0
-bg_color = Color(0.05, 0.07, 0.12, 0.8)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(1, 0.8, 0.4, 0.8)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
-
-[sub_resource type="StyleBoxFlat" id="bar_back"]
-bg_color = Color(0, 0, 0, 0.6)
-corner_radius_top_left = 5
-corner_radius_top_right = 5
-corner_radius_bottom_right = 5
-corner_radius_bottom_left = 5
-
-[sub_resource type="StyleBoxFlat" id="fuel_fill"]
-bg_color = Color(1, 0.62, 0.15, 1)
-corner_radius_top_left = 5
-corner_radius_top_right = 5
-corner_radius_bottom_right = 5
-corner_radius_bottom_left = 5
-
-[sub_resource type="StyleBoxFlat" id="glass_fill"]
-bg_color = Color(0.55, 0.82, 1, 1)
-corner_radius_top_left = 5
-corner_radius_top_right = 5
-corner_radius_bottom_right = 5
-corner_radius_bottom_left = 5
+[sub_resource type="StyleBoxFlat" id="styleboxflat_3"]
+bg_color = Color(0.56, 0.83, 1, 1)
+border_width_left = 0
+border_width_top = 0
+border_width_right = 0
+border_width_bottom = 0
+corner_radius_top_left = 7
+corner_radius_top_right = 7
+corner_radius_bottom_right = 7
+corner_radius_bottom_left = 7
+content_margin_left = 0
+content_margin_right = 0
+content_margin_top = 0
+content_margin_bottom = 0
 
 [node name="HUD" type="CanvasLayer"]
 script = ExtResource("1_hud")
 
 [node name="Root" type="Control" parent="."]
 layout_mode = 3
+mouse_filter = 2
 anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
+anchor_right = 1
+anchor_bottom = 1
 grow_horizontal = 2
 grow_vertical = 2
-mouse_filter = 2
 
-[node name="Crosshair" type="ColorRect" parent="Root"]
+[node name="Crosshair" type="TextureRect" parent="Root"]
+unique_name_in_owner = true
+texture = ExtResource("3_crosshair")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
 layout_mode = 1
-anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -3.0
-offset_top = -3.0
-offset_right = 3.0
-offset_bottom = 3.0
+offset_left = -11
+offset_top = -11
+offset_right = 11
+offset_bottom = 11
 grow_horizontal = 2
 grow_vertical = 2
-mouse_filter = 2
-color = Color(1, 1, 1, 0.85)
 
-[node name="StatsPanel" type="PanelContainer" parent="Root"]
+[node name="NightCard" type="PanelContainer" parent="Root"]
+theme_type_variation = &"HudPanel"
+custom_minimum_size = Vector2(270, 0)
+mouse_filter = 2
 layout_mode = 1
-offset_left = 16.0
-offset_top = 16.0
-offset_right = 260.0
-offset_bottom = 170.0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("panel_style")
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 16
+offset_top = 16
+offset_right = 286
+offset_bottom = 16
 
-[node name="VBox" type="VBoxContainer" parent="Root/StatsPanel"]
+[node name="VBox" type="VBoxContainer" parent="Root/NightCard"]
+theme_override_constants/separation = 4
 layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 0
 
-[node name="NightLabel" type="Label" parent="Root/StatsPanel/VBox"]
+[node name="TitleRow" type="HBoxContainer" parent="Root/NightCard/VBox"]
+theme_override_constants/separation = 8
+layout_mode = 2
+
+[node name="Moon" type="TextureRect" parent="Root/NightCard/VBox/TitleRow"]
+texture = ExtResource("4_moon")
+custom_minimum_size = Vector2(20, 20)
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+size_flags_vertical = 4
+layout_mode = 2
+
+[node name="NightLabel" type="Label" parent="Root/NightCard/VBox/TitleRow"]
 unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.85, 0.35, 1)
-theme_override_font_sizes/font_size = 22
+theme_type_variation = &"HeaderSmall"
 text = "NIGHT 1"
-
-[node name="ClockLabel" type="Label" parent="Root/StatsPanel/VBox"]
-unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 40
+
+[node name="Spacer" type="Control" parent="Root/NightCard/VBox/TitleRow"]
+size_flags_horizontal = 3
+mouse_filter = 2
+layout_mode = 2
+
+[node name="PhaseTag" type="Label" parent="Root/NightCard/VBox/TitleRow"]
+unique_name_in_owner = true
+theme_type_variation = &"Caption"
+text = "dusk"
+layout_mode = 2
+
+[node name="ClockLabel" type="Label" parent="Root/NightCard/VBox"]
+unique_name_in_owner = true
+theme_type_variation = &"HudValue"
 text = "10:00 PM"
-
-[node name="MoneyLabel" type="Label" parent="Root/StatsPanel/VBox"]
-unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.55, 1, 0.55, 1)
+
+[node name="NightBar" type="ProgressBar" parent="Root/NightCard/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 6)
+theme_override_styles/fill = SubResource("styleboxflat_1")
+max_value = 100
+value = 60
+show_percentage = false
+mouse_filter = 2
+layout_mode = 2
+
+[node name="Gap" type="Control" parent="Root/NightCard/VBox"]
+custom_minimum_size = Vector2(0, 4)
+mouse_filter = 2
+layout_mode = 2
+
+[node name="MoneyRow" type="HBoxContainer" parent="Root/NightCard/VBox"]
+theme_override_constants/separation = 8
+layout_mode = 2
+
+[node name="Coin" type="TextureRect" parent="Root/NightCard/VBox/MoneyRow"]
+texture = ExtResource("5_coin")
+custom_minimum_size = Vector2(22, 22)
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+size_flags_vertical = 4
+layout_mode = 2
+
+[node name="MoneyLabel" type="Label" parent="Root/NightCard/VBox/MoneyRow"]
+unique_name_in_owner = true
+theme_type_variation = &"HudLabel"
+theme_override_colors/font_color = Color(0.56, 0.9, 0.54, 1)
 theme_override_font_sizes/font_size = 20
 text = "$0"
-
-[node name="WrecksLabel" type="Label" parent="Root/StatsPanel/VBox"]
-unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
-text = "Wrecks: 0 / 3"
 
-[node name="CrewPanel" type="PanelContainer" parent="Root"]
+[node name="Spacer" type="Control" parent="Root/NightCard/VBox/MoneyRow"]
+size_flags_horizontal = 3
+mouse_filter = 2
+layout_mode = 2
+
+[node name="WrecksCaption" type="Label" parent="Root/NightCard/VBox/MoneyRow"]
+theme_type_variation = &"Caption"
+text = "wrecks"
+layout_mode = 2
+
+[node name="WreckIcons" type="HBoxContainer" parent="Root/NightCard/VBox/MoneyRow"]
+unique_name_in_owner = true
+theme_override_constants/separation = 3
+layout_mode = 2
+
+[node name="CrewCard" type="PanelContainer" parent="Root"]
+theme_type_variation = &"HudPanel"
+custom_minimum_size = Vector2(210, 0)
+mouse_filter = 2
 layout_mode = 1
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -236.0
-offset_top = 16.0
-offset_right = -16.0
-offset_bottom = 60.0
+anchor_left = 1
+anchor_top = 0
+anchor_right = 1
+anchor_bottom = 0
+offset_left = -226
+offset_top = 16
+offset_right = -16
+offset_bottom = 16
 grow_horizontal = 0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("panel_style")
 
-[node name="VBox" type="VBoxContainer" parent="Root/CrewPanel"]
+[node name="VBox" type="VBoxContainer" parent="Root/CrewCard"]
+theme_override_constants/separation = 6
 layout_mode = 2
-mouse_filter = 2
 
-[node name="Title" type="Label" parent="Root/CrewPanel/VBox"]
+[node name="TitleRow" type="HBoxContainer" parent="Root/CrewCard/VBox"]
+theme_override_constants/separation = 8
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.85, 0.35, 1)
-theme_override_font_sizes/font_size = 18
+
+[node name="Keeper" type="TextureRect" parent="Root/CrewCard/VBox/TitleRow"]
+texture = ExtResource("6_keeper")
+custom_minimum_size = Vector2(18, 18)
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+size_flags_vertical = 4
+layout_mode = 2
+modulate = Color(1, 0.8, 0.42, 1)
+
+[node name="Title" type="Label" parent="Root/CrewCard/VBox/TitleRow"]
+theme_type_variation = &"HeaderSmall"
 text = "CREW"
-
-[node name="CrewList" type="VBoxContainer" parent="Root/CrewPanel/VBox"]
-unique_name_in_owner = true
 layout_mode = 2
-mouse_filter = 2
 
-[node name="LampPanel" type="PanelContainer" parent="Root"]
+[node name="Spacer" type="Control" parent="Root/CrewCard/VBox/TitleRow"]
+size_flags_horizontal = 3
+mouse_filter = 2
+layout_mode = 2
+
+[node name="CrewCount" type="Label" parent="Root/CrewCard/VBox/TitleRow"]
+unique_name_in_owner = true
+theme_type_variation = &"Caption"
+text = "1 / 8"
+layout_mode = 2
+
+[node name="CrewList" type="VBoxContainer" parent="Root/CrewCard/VBox"]
+unique_name_in_owner = true
+theme_override_constants/separation = 2
+layout_mode = 2
+
+[node name="LampCard" type="PanelContainer" parent="Root"]
+theme_type_variation = &"HudPanel"
+custom_minimum_size = Vector2(300, 0)
+mouse_filter = 2
 layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -296.0
-offset_top = -150.0
-offset_right = -16.0
-offset_bottom = -16.0
+anchor_left = 1
+anchor_top = 1
+anchor_right = 1
+anchor_bottom = 1
+offset_left = -316
+offset_top = -16
+offset_right = -16
+offset_bottom = -16
 grow_horizontal = 0
 grow_vertical = 0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("panel_style")
 
-[node name="VBox" type="VBoxContainer" parent="Root/LampPanel"]
+[node name="VBox" type="VBoxContainer" parent="Root/LampCard"]
+theme_override_constants/separation = 5
 layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 4
 
-[node name="FuelTitle" type="Label" parent="Root/LampPanel/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.75, 0.35, 1)
-theme_override_font_sizes/font_size = 16
-text = "LAMP OIL"
-
-[node name="FuelBar" type="ProgressBar" parent="Root/LampPanel/VBox"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 22)
-layout_mode = 2
-mouse_filter = 2
-theme_override_styles/background = SubResource("bar_back")
-theme_override_styles/fill = SubResource("fuel_fill")
-value = 100.0
-show_percentage = false
-
-[node name="GlassTitle" type="Label" parent="Root/LampPanel/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.6, 0.85, 1, 1)
-theme_override_font_sizes/font_size = 16
-text = "LAMP GLASS"
-
-[node name="GlassBar" type="ProgressBar" parent="Root/LampPanel/VBox"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 22)
-layout_mode = 2
-mouse_filter = 2
-theme_override_styles/background = SubResource("bar_back")
-theme_override_styles/fill = SubResource("glass_fill")
-value = 100.0
-show_percentage = false
-
-[node name="AlertLabel" type="Label" parent="Root"]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 10
-anchor_right = 1.0
-offset_top = 62.0
-offset_bottom = 96.0
-grow_horizontal = 2
-theme_override_colors/font_color = Color(1, 0.4, 0.3, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 8
-theme_override_font_sizes/font_size = 22
-horizontal_alignment = 1
-
-[node name="ShopPanel" type="PanelContainer" parent="Root"]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 6
-anchor_left = 1.0
-anchor_top = 0.5
-anchor_right = 1.0
-anchor_bottom = 0.5
-offset_left = -476.0
-offset_top = -72.0
-offset_right = -16.0
-offset_bottom = 200.0
-grow_horizontal = 0
-grow_vertical = 2
-mouse_filter = 2
-theme_override_styles/panel = SubResource("shop_style")
-
-[node name="VBox" type="VBoxContainer" parent="Root/ShopPanel"]
-layout_mode = 2
-mouse_filter = 2
+[node name="FuelRow" type="HBoxContainer" parent="Root/LampCard/VBox"]
 theme_override_constants/separation = 8
-
-[node name="ShopTitle" type="Label" parent="Root/ShopPanel/VBox"]
-unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.85, 0.35, 1)
-theme_override_font_sizes/font_size = 26
-text = "DAWN SHOP"
 
-[node name="ShopItem1" type="Label" parent="Root/ShopPanel/VBox"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(420, 0)
+[node name="Icon" type="TextureRect" parent="Root/LampCard/VBox/FuelRow"]
+texture = ExtResource("7_oil")
+custom_minimum_size = Vector2(20, 20)
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+size_flags_vertical = 4
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
-autowrap_mode = 3
 
-[node name="ShopItem2" type="Label" parent="Root/ShopPanel/VBox"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(420, 0)
+[node name="Title" type="Label" parent="Root/LampCard/VBox/FuelRow"]
+theme_type_variation = &"HudLabel"
+text = "Lamp oil"
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
-autowrap_mode = 3
 
-[node name="ShopItem3" type="Label" parent="Root/ShopPanel/VBox"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(420, 0)
+[node name="Spacer" type="Control" parent="Root/LampCard/VBox/FuelRow"]
+size_flags_horizontal = 3
+mouse_filter = 2
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
-autowrap_mode = 3
 
-[node name="ShopFooter" type="Label" parent="Root/ShopPanel/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.75, 0.75, 0.8, 1)
-theme_override_font_sizes/font_size = 15
-text = "Anyone can buy: press 1, 2 or 3. The money is shared."
-
-[node name="PhaseLabel" type="Label" parent="Root"]
+[node name="FuelValue" type="Label" parent="Root/LampCard/VBox/FuelRow"]
 unique_name_in_owner = true
+theme_type_variation = &"HudLabel"
+text = "100%"
+layout_mode = 2
+
+[node name="FuelBar" type="ProgressBar" parent="Root/LampCard/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 14)
+theme_override_styles/fill = SubResource("styleboxflat_2")
+max_value = 100
+value = 60
+show_percentage = false
+mouse_filter = 2
+layout_mode = 2
+
+[node name="GlassRow" type="HBoxContainer" parent="Root/LampCard/VBox"]
+theme_override_constants/separation = 8
+layout_mode = 2
+
+[node name="Icon" type="TextureRect" parent="Root/LampCard/VBox/GlassRow"]
+texture = ExtResource("8_glass")
+custom_minimum_size = Vector2(20, 20)
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+size_flags_vertical = 4
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Root/LampCard/VBox/GlassRow"]
+theme_type_variation = &"HudLabel"
+text = "Lamp glass"
+layout_mode = 2
+
+[node name="Spacer" type="Control" parent="Root/LampCard/VBox/GlassRow"]
+size_flags_horizontal = 3
+mouse_filter = 2
+layout_mode = 2
+
+[node name="GlassValue" type="Label" parent="Root/LampCard/VBox/GlassRow"]
+unique_name_in_owner = true
+theme_type_variation = &"HudLabel"
+text = "100%"
+layout_mode = 2
+
+[node name="GlassBar" type="ProgressBar" parent="Root/LampCard/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 14)
+theme_override_styles/fill = SubResource("styleboxflat_3")
+max_value = 100
+value = 60
+show_percentage = false
+mouse_filter = 2
+layout_mode = 2
+
+[node name="AlertPanel" type="PanelContainer" parent="Root"]
+unique_name_in_owner = true
+theme_type_variation = &"AlertPill"
+mouse_filter = 2
 layout_mode = 1
-anchors_preset = 10
-anchor_right = 1.0
-offset_top = 24.0
-offset_bottom = 60.0
+anchor_left = 0.5
+anchor_top = 0
+anchor_right = 0.5
+anchor_bottom = 0
+offset_left = -150
+offset_top = 18
+offset_right = 150
+offset_bottom = 18
 grow_horizontal = 2
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 8
-theme_override_font_sizes/font_size = 24
+
+[node name="AlertLabel" type="Label" parent="Root/AlertPanel"]
+unique_name_in_owner = true
+theme_type_variation = &"HudLabel"
+theme_override_font_sizes/font_size = 20
+text = "The lamp is out!"
 horizontal_alignment = 1
+layout_mode = 2
+
+[node name="PhasePanel" type="PanelContainer" parent="Root"]
+unique_name_in_owner = true
+theme_type_variation = &"Pill"
+mouse_filter = 2
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 1
+anchor_right = 0.5
+anchor_bottom = 1
+offset_left = -150
+offset_top = -132
+offset_right = 150
+offset_bottom = -132
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="PhaseLabel" type="RichTextLabel" parent="Root/PhasePanel"]
+unique_name_in_owner = true
+bbcode_enabled = true
+fit_content = true
+autowrap_mode = 0
+scroll_active = false
+mouse_filter = 2
+text = "Press [R] to start the night"
+layout_mode = 2
+
+[node name="HintPanel" type="PanelContainer" parent="Root"]
+unique_name_in_owner = true
+theme_type_variation = &"Pill"
+mouse_filter = 2
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 1
+anchor_right = 0.5
+anchor_bottom = 1
+offset_left = -150
+offset_top = -78
+offset_right = 150
+offset_bottom = -78
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="HintLabel" type="RichTextLabel" parent="Root/HintPanel"]
+unique_name_in_owner = true
+bbcode_enabled = true
+fit_content = true
+autowrap_mode = 0
+scroll_active = false
+mouse_filter = 2
+text = "[LMB] Grab Oil Can"
+layout_mode = 2
 
 [node name="Banner" type="VBoxContainer" parent="Root"]
 unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 10
-anchor_top = 0.22
-anchor_right = 1.0
-anchor_bottom = 0.22
-offset_bottom = 120.0
-grow_horizontal = 2
 mouse_filter = 2
+theme_override_constants/separation = 0
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 0.3
+anchor_right = 0.5
+anchor_bottom = 0.3
+offset_left = -520
+offset_top = -60
+offset_right = 520
+offset_bottom = 60
+grow_horizontal = 2
+grow_vertical = 2
 
 [node name="BannerTitle" type="Label" parent="Root/Banner"]
 unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.85, 0.35, 1)
-theme_override_colors/font_outline_color = Color(0.1, 0.05, 0.15, 1)
-theme_override_constants/outline_size = 16
-theme_override_font_sizes/font_size = 64
+theme_type_variation = &"HudTitle"
+text = "NIGHT 1"
 horizontal_alignment = 1
+layout_mode = 2
 
 [node name="BannerSubtitle" type="Label" parent="Root/Banner"]
 unique_name_in_owner = true
+theme_type_variation = &"HudSubtitle"
+text = "Keep the light burning until dawn."
+horizontal_alignment = 1
+autowrap_mode = 3
 layout_mode = 2
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 8
-theme_override_font_sizes/font_size = 24
-horizontal_alignment = 1
 
-[node name="HintLabel" type="Label" parent="Root"]
+[node name="ShopPanel" type="VBoxContainer" parent="Root"]
 unique_name_in_owner = true
+mouse_filter = 2
+theme_override_constants/separation = 12
 layout_mode = 1
-anchors_preset = 12
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_top = -150.0
-offset_bottom = -116.0
+anchor_left = 0.5
+anchor_top = 0.56
+anchor_right = 0.5
+anchor_bottom = 0.56
+offset_left = -420
+offset_top = -130
+offset_right = 420
+offset_bottom = 130
 grow_horizontal = 2
-grow_vertical = 0
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 8
+grow_vertical = 2
+
+[node name="Header" type="HBoxContainer" parent="Root/ShopPanel"]
+alignment = 1
+theme_override_constants/separation = 14
+layout_mode = 2
+
+[node name="ShopTitle" type="Label" parent="Root/ShopPanel/Header"]
+theme_type_variation = &"HeaderMedium"
+text = "DAWN SHOP"
+theme_override_font_sizes/font_size = 40
+theme_override_constants/outline_size = 12
+layout_mode = 2
+
+[node name="MoneyChip" type="PanelContainer" parent="Root/ShopPanel/Header"]
+theme_type_variation = &"Pill"
+size_flags_vertical = 4
+mouse_filter = 2
+layout_mode = 2
+
+[node name="Row" type="HBoxContainer" parent="Root/ShopPanel/Header/MoneyChip"]
+theme_override_constants/separation = 6
+layout_mode = 2
+
+[node name="Coin" type="TextureRect" parent="Root/ShopPanel/Header/MoneyChip/Row"]
+texture = ExtResource("5_coin")
+custom_minimum_size = Vector2(22, 22)
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+size_flags_vertical = 4
+layout_mode = 2
+
+[node name="ShopMoney" type="Label" parent="Root/ShopPanel/Header/MoneyChip/Row"]
+unique_name_in_owner = true
+theme_type_variation = &"HudLabel"
+theme_override_colors/font_color = Color(0.56, 0.9, 0.54, 1)
 theme_override_font_sizes/font_size = 20
+text = "$0 to spend"
+layout_mode = 2
+
+[node name="Cards" type="HBoxContainer" parent="Root/ShopPanel"]
+alignment = 1
+theme_override_constants/separation = 14
+layout_mode = 2
+
+[node name="Card1" type="PanelContainer" parent="Root/ShopPanel/Cards"]
+unique_name_in_owner = true
+theme_type_variation = &"Card"
+custom_minimum_size = Vector2(262, 170)
+mouse_filter = 2
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="Root/ShopPanel/Cards/Card1"]
+theme_override_constants/separation = 6
+layout_mode = 2
+
+[node name="Top" type="HBoxContainer" parent="Root/ShopPanel/Cards/Card1/VBox"]
+theme_override_constants/separation = 10
+layout_mode = 2
+
+[node name="Key" type="Label" parent="Root/ShopPanel/Cards/Card1/VBox/Top"]
+theme_type_variation = &"KeyCap"
+text = "1"
+size_flags_vertical = 4
+layout_mode = 2
+
+[node name="Name" type="Label" parent="Root/ShopPanel/Cards/Card1/VBox/Top"]
+theme_type_variation = &"HudLabel"
+theme_override_font_sizes/font_size = 19
+size_flags_horizontal = 3
+text = "Upgrade"
+autowrap_mode = 3
+layout_mode = 2
+
+[node name="Text" type="Label" parent="Root/ShopPanel/Cards/Card1/VBox"]
+theme_type_variation = &"Caption"
+size_flags_vertical = 3
+autowrap_mode = 3
+custom_minimum_size = Vector2(230, 0)
+text = "What it does."
+layout_mode = 2
+
+[node name="PriceRow" type="HBoxContainer" parent="Root/ShopPanel/Cards/Card1/VBox"]
+theme_override_constants/separation = 6
+layout_mode = 2
+
+[node name="Coin" type="TextureRect" parent="Root/ShopPanel/Cards/Card1/VBox/PriceRow"]
+texture = ExtResource("5_coin")
+custom_minimum_size = Vector2(18, 18)
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+size_flags_vertical = 4
+layout_mode = 2
+
+[node name="Price" type="Label" parent="Root/ShopPanel/Cards/Card1/VBox/PriceRow"]
+theme_type_variation = &"HudLabel"
+text = "$100"
+layout_mode = 2
+
+[node name="Spacer" type="Control" parent="Root/ShopPanel/Cards/Card1/VBox/PriceRow"]
+size_flags_horizontal = 3
+mouse_filter = 2
+layout_mode = 2
+
+[node name="Status" type="Label" parent="Root/ShopPanel/Cards/Card1/VBox/PriceRow"]
+theme_type_variation = &"Caption"
+text = "press 1 to buy"
+layout_mode = 2
+
+[node name="Card2" type="PanelContainer" parent="Root/ShopPanel/Cards"]
+unique_name_in_owner = true
+theme_type_variation = &"Card"
+custom_minimum_size = Vector2(262, 170)
+mouse_filter = 2
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="Root/ShopPanel/Cards/Card2"]
+theme_override_constants/separation = 6
+layout_mode = 2
+
+[node name="Top" type="HBoxContainer" parent="Root/ShopPanel/Cards/Card2/VBox"]
+theme_override_constants/separation = 10
+layout_mode = 2
+
+[node name="Key" type="Label" parent="Root/ShopPanel/Cards/Card2/VBox/Top"]
+theme_type_variation = &"KeyCap"
+text = "2"
+size_flags_vertical = 4
+layout_mode = 2
+
+[node name="Name" type="Label" parent="Root/ShopPanel/Cards/Card2/VBox/Top"]
+theme_type_variation = &"HudLabel"
+theme_override_font_sizes/font_size = 19
+size_flags_horizontal = 3
+text = "Upgrade"
+autowrap_mode = 3
+layout_mode = 2
+
+[node name="Text" type="Label" parent="Root/ShopPanel/Cards/Card2/VBox"]
+theme_type_variation = &"Caption"
+size_flags_vertical = 3
+autowrap_mode = 3
+custom_minimum_size = Vector2(230, 0)
+text = "What it does."
+layout_mode = 2
+
+[node name="PriceRow" type="HBoxContainer" parent="Root/ShopPanel/Cards/Card2/VBox"]
+theme_override_constants/separation = 6
+layout_mode = 2
+
+[node name="Coin" type="TextureRect" parent="Root/ShopPanel/Cards/Card2/VBox/PriceRow"]
+texture = ExtResource("5_coin")
+custom_minimum_size = Vector2(18, 18)
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+size_flags_vertical = 4
+layout_mode = 2
+
+[node name="Price" type="Label" parent="Root/ShopPanel/Cards/Card2/VBox/PriceRow"]
+theme_type_variation = &"HudLabel"
+text = "$100"
+layout_mode = 2
+
+[node name="Spacer" type="Control" parent="Root/ShopPanel/Cards/Card2/VBox/PriceRow"]
+size_flags_horizontal = 3
+mouse_filter = 2
+layout_mode = 2
+
+[node name="Status" type="Label" parent="Root/ShopPanel/Cards/Card2/VBox/PriceRow"]
+theme_type_variation = &"Caption"
+text = "press 2 to buy"
+layout_mode = 2
+
+[node name="Card3" type="PanelContainer" parent="Root/ShopPanel/Cards"]
+unique_name_in_owner = true
+theme_type_variation = &"Card"
+custom_minimum_size = Vector2(262, 170)
+mouse_filter = 2
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="Root/ShopPanel/Cards/Card3"]
+theme_override_constants/separation = 6
+layout_mode = 2
+
+[node name="Top" type="HBoxContainer" parent="Root/ShopPanel/Cards/Card3/VBox"]
+theme_override_constants/separation = 10
+layout_mode = 2
+
+[node name="Key" type="Label" parent="Root/ShopPanel/Cards/Card3/VBox/Top"]
+theme_type_variation = &"KeyCap"
+text = "3"
+size_flags_vertical = 4
+layout_mode = 2
+
+[node name="Name" type="Label" parent="Root/ShopPanel/Cards/Card3/VBox/Top"]
+theme_type_variation = &"HudLabel"
+theme_override_font_sizes/font_size = 19
+size_flags_horizontal = 3
+text = "Upgrade"
+autowrap_mode = 3
+layout_mode = 2
+
+[node name="Text" type="Label" parent="Root/ShopPanel/Cards/Card3/VBox"]
+theme_type_variation = &"Caption"
+size_flags_vertical = 3
+autowrap_mode = 3
+custom_minimum_size = Vector2(230, 0)
+text = "What it does."
+layout_mode = 2
+
+[node name="PriceRow" type="HBoxContainer" parent="Root/ShopPanel/Cards/Card3/VBox"]
+theme_override_constants/separation = 6
+layout_mode = 2
+
+[node name="Coin" type="TextureRect" parent="Root/ShopPanel/Cards/Card3/VBox/PriceRow"]
+texture = ExtResource("5_coin")
+custom_minimum_size = Vector2(18, 18)
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+size_flags_vertical = 4
+layout_mode = 2
+
+[node name="Price" type="Label" parent="Root/ShopPanel/Cards/Card3/VBox/PriceRow"]
+theme_type_variation = &"HudLabel"
+text = "$100"
+layout_mode = 2
+
+[node name="Spacer" type="Control" parent="Root/ShopPanel/Cards/Card3/VBox/PriceRow"]
+size_flags_horizontal = 3
+mouse_filter = 2
+layout_mode = 2
+
+[node name="Status" type="Label" parent="Root/ShopPanel/Cards/Card3/VBox/PriceRow"]
+theme_type_variation = &"Caption"
+text = "press 3 to buy"
+layout_mode = 2
+
+[node name="ShopFooter" type="Label" parent="Root/ShopPanel"]
+theme_type_variation = &"Caption"
 horizontal_alignment = 1
+theme_override_constants/outline_size = 5
+text = "Anyone can buy. The money is shared by the whole crew."
+layout_mode = 2
 
 [node name="ChatBox" type="VBoxContainer" parent="Root"]
-layout_mode = 1
-anchors_preset = 2
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = 16.0
-offset_top = -300.0
-offset_right = 476.0
-offset_bottom = -16.0
-grow_vertical = 0
 mouse_filter = 2
+theme_override_constants/separation = 4
 alignment = 2
+layout_mode = 1
+anchor_left = 0
+anchor_top = 1
+anchor_right = 0
+anchor_bottom = 1
+offset_left = 16
+offset_top = -300
+offset_right = 476
+offset_bottom = -16
+grow_vertical = 0
 
 [node name="ChatLog" type="VBoxContainer" parent="Root/ChatBox"]
 unique_name_in_owner = true
-layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 2
+size_flags_vertical = 10
+theme_override_constants/separation = 4
+layout_mode = 2
 
 [node name="ChatInput" type="LineEdit" parent="Root/ChatBox"]
 unique_name_in_owner = true
-layout_mode = 2
 placeholder_text = "Say something... (Enter to send, Esc to cancel)"
-max_length = 200
-context_menu_enabled = false
+max_length = 120
+layout_mode = 2
 
-[node name="PauseMenu" type="Panel" parent="Root"]
+[node name="PauseMenu" type="ColorRect" parent="Root"]
 unique_name_in_owner = true
+color = Color(0.01, 0.02, 0.04, 0.6)
 layout_mode = 1
 anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
+anchor_right = 1
+anchor_bottom = 1
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_styles/panel = SubResource("dim_style")
 
 [node name="Center" type="CenterContainer" parent="Root/PauseMenu"]
 layout_mode = 1
 anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
+anchor_right = 1
+anchor_bottom = 1
 grow_horizontal = 2
 grow_vertical = 2
 
 [node name="Panel" type="PanelContainer" parent="Root/PauseMenu/Center"]
+custom_minimum_size = Vector2(820, 0)
 layout_mode = 2
-theme_override_styles/panel = SubResource("panel_style")
 
 [node name="VBox" type="VBoxContainer" parent="Root/PauseMenu/Center/Panel"]
-custom_minimum_size = Vector2(420, 0)
+theme_override_constants/separation = 14
 layout_mode = 2
-theme_override_constants/separation = 12
 
-[node name="Title" type="Label" parent="Root/PauseMenu/Center/Panel/VBox"]
+[node name="TitleRow" type="HBoxContainer" parent="Root/PauseMenu/Center/Panel/VBox"]
+theme_override_constants/separation = 14
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.85, 0.35, 1)
-theme_override_font_sizes/font_size = 36
+
+[node name="Title" type="Label" parent="Root/PauseMenu/Center/Panel/VBox/TitleRow"]
+theme_type_variation = &"HeaderMedium"
 text = "PAUSED"
-horizontal_alignment = 1
-
-[node name="Note" type="Label" parent="Root/PauseMenu/Center/Panel/VBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.75, 0.75, 0.8, 1)
-text = "(the game keeps going for everyone else!)"
-horizontal_alignment = 1
 
-[node name="Controls" type="Label" parent="Root/PauseMenu/Center/Panel/VBox"]
+[node name="Note" type="Label" parent="Root/PauseMenu/Center/Panel/VBox/TitleRow"]
+theme_type_variation = &"Caption"
+size_flags_horizontal = 3
+size_flags_vertical = 4
+horizontal_alignment = 2
+text = "The night goes on for everyone else!"
 layout_mode = 2
-text = "Move: WASD  ·  Sprint: Shift  ·  Jump: Space
-Ladders: walk into the hatch, W/S to climb
-Grab: hold Left Mouse  ·  Throw: Right Mouse
-Use the lamp / fog horn: E
-Whack a creature / shove a keeper: F  ·  Yell: Q
-Chat: T or Enter  ·  Dawn shop: 1 / 2 / 3
-Start the night (host only): R"
-horizontal_alignment = 1
 
-[node name="ResumeButton" type="Button" parent="Root/PauseMenu/Center/Panel/VBox"]
+[node name="Columns" type="HBoxContainer" parent="Root/PauseMenu/Center/Panel/VBox"]
+theme_override_constants/separation = 28
+layout_mode = 2
+
+[node name="Controls" type="VBoxContainer" parent="Root/PauseMenu/Center/Panel/VBox/Columns"]
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Root/PauseMenu/Center/Panel/VBox/Columns/Controls"]
+theme_type_variation = &"HeaderSmall"
+text = "CONTROLS"
+layout_mode = 2
+
+[node name="ControlsGrid" type="GridContainer" parent="Root/PauseMenu/Center/Panel/VBox/Columns/Controls"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 44)
+columns = 2
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 7
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
-text = "Resume"
 
-[node name="LeaveButton" type="Button" parent="Root/PauseMenu/Center/Panel/VBox"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 44)
+[node name="Settings" type="VBoxContainer" parent="Root/PauseMenu/Center/Panel/VBox/Columns"]
+custom_minimum_size = Vector2(300, 0)
+theme_override_constants/separation = 10
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
-text = "Leave Game"
+
+[node name="Title" type="Label" parent="Root/PauseMenu/Center/Panel/VBox/Columns/Settings"]
+theme_type_variation = &"HeaderSmall"
+text = "SETTINGS"
+layout_mode = 2
+
+[node name="SettingsPanel" type="VBoxContainer" parent="Root/PauseMenu/Center/Panel/VBox/Columns/Settings"]
+script = ExtResource("2_settings_panel")
+layout_mode = 2
+
+[node name="Sep" type="HSeparator" parent="Root/PauseMenu/Center/Panel/VBox"]
+layout_mode = 2
+
+[node name="Buttons" type="HBoxContainer" parent="Root/PauseMenu/Center/Panel/VBox"]
+theme_override_constants/separation = 12
+layout_mode = 2
+
+[node name="ResumeButton" type="Button" parent="Root/PauseMenu/Center/Panel/VBox/Buttons"]
+unique_name_in_owner = true
+theme_type_variation = &"PrimaryButton"
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 52)
+text = "Back to the night"
+layout_mode = 2
+
+[node name="LeaveButton" type="Button" parent="Root/PauseMenu/Center/Panel/VBox/Buttons"]
+unique_name_in_owner = true
+theme_type_variation = &"DangerButton"
+custom_minimum_size = Vector2(220, 52)
+text = "Leave the game"
+layout_mode = 2

@@ -5,10 +5,13 @@ extends RefCounted
 ## fuel  = how much lamp oil it gives when poured into the lamp (0 = not fuel)
 ## value = money it's worth when brought into the tower's storage room (0 = not salvage)
 ## mass  = kg. One keeper lifts about 40 kg, heavier things need teamwork.
-## Parts are simple shapes used for both looks and collision (solid = false for decoration).
+## Parts are simple shapes used for collision (solid = false: decoration only).
+## Items with a "model" (a real 3D model) only use their parts for collision;
+## the others are drawn from their parts.
 
 ## What a wrecked ship spills into the sea (repeats = more common).
-const WRECK_LOOT := ["crate", "crate", "crate", "oil", "oil", "barrel", "bell", "bottle", "lifebuoy", "chest"]
+const WRECK_LOOT := ["crate", "crate", "crate", "oil", "oil", "barrel", "compass", "bottle", "lifebuoy", "chest"]
+const MODELS := "res://assets/models/%s/%s_1k.gltf"
 
 static var _db: Dictionary = {}
 
@@ -33,53 +36,44 @@ static func bottom_offset(kind: String) -> float:
 
 
 static func _build() -> void:
-	var oil_red := Color(0.75, 0.13, 0.1)
-	var metal := Color(0.5, 0.52, 0.55)
-	var wood := Color(0.5, 0.33, 0.18)
-	var dark_wood := Color(0.3, 0.18, 0.1)
-	var gold := Color(1.0, 0.78, 0.25)
-	var rope := Color(0.75, 0.65, 0.45)
+	var glass := Color(0.3, 0.6, 0.4, 0.55)
+	var paper := Color(0.95, 0.9, 0.75)
+	var shape := Color.WHITE  # (collision only, never drawn)
 
+	# 3D models: Poly Haven (CC0). See CREDITS.md.
 	_add("oil", "Oil Can", 8, 0, 35, [
-		_cyl(0.32, 0.5, Vector3.ZERO, oil_red),
-		_cyl(0.1, 0.08, Vector3(0.06, 0.29, 0), metal),
-		_box(Vector3(0.04, 0.12, 0.2), Vector3(0, 0.3, 0), metal, false),
-	])
+		_box(Vector3(0.36, 0.5, 0.18), Vector3.ZERO, shape),
+	], _model("metal_jerrycan_green", 1.0, Vector3(0.015, -0.25, 0)))
 	_add("barrel", "Oil Barrel", 34, 0, 100, [
-		_cyl(0.6, 0.9, Vector3.ZERO, Color(0.18, 0.32, 0.3)),
-		_cyl(0.62, 0.05, Vector3(0, 0.28, 0), metal, false),
-		_cyl(0.62, 0.05, Vector3(0, -0.28, 0), metal, false),
-	])
+		_cyl(0.59, 0.91, Vector3.ZERO, shape),
+	], _model("Barrel_01", 1.05, Vector3(0, -0.455, 0)))
 	_add("crate", "Salvage Crate", 14, 40, 0, [
-		_box(Vector3(0.6, 0.5, 0.6), Vector3.ZERO, wood),
-		_box(Vector3(0.62, 0.08, 0.62), Vector3(0, 0.12, 0), dark_wood, false),
-		_box(Vector3(0.62, 0.08, 0.62), Vector3(0, -0.12, 0), dark_wood, false),
-	])
-	_add("bell", "Ship's Bell", 10, 90, 0, [
-		_cyl(0.3, 0.38, Vector3(0, -0.05, 0), gold, true, 1.0 / 1.5),
-		_box(Vector3(0.08, 0.12, 0.08), Vector3(0, 0.2, 0), gold),
-		_sphere(Vector3(0.08, 0.08, 0.08), Vector3(0, -0.26, 0), metal, false),
-	])
+		_box(Vector3(0.44, 0.39, 0.98), Vector3.ZERO, shape),
+	], _model("wooden_crate_02", 0.85, Vector3(0, -0.19, 0)))
+	_add("compass", "Brass Compass", 6, 90, 0, [
+		_box(Vector3(0.2, 0.22, 0.36), Vector3.ZERO, shape),
+	], _model("seadogs_compass", 2.4, Vector3(0, -0.11, 0.03)))
 	_add("bottle", "Message in a Bottle", 1, 25, 0, [
-		_cyl(0.12, 0.3, Vector3.ZERO, Color(0.3, 0.6, 0.4)),
-		_cyl(0.05, 0.1, Vector3(0, 0.19, 0), Color(0.3, 0.6, 0.4)),
-		_box(Vector3(0.06, 0.18, 0.02), Vector3(0, 0, 0), Color(0.95, 0.9, 0.75), false),
+		_cyl(0.12, 0.3, Vector3.ZERO, glass),
+		_cyl(0.05, 0.1, Vector3(0, 0.19, 0), glass),
+		_box(Vector3(0.06, 0.18, 0.02), Vector3(0, 0, 0), paper, false),
 	])
 	_add("chest", "Sea Chest", 55, 250, 0, [
-		_box(Vector3(0.9, 0.5, 0.6), Vector3.ZERO, dark_wood),
-		_box(Vector3(0.92, 0.18, 0.62), Vector3(0, 0.3, 0), wood),
-		_box(Vector3(0.08, 0.7, 0.64), Vector3(-0.3, 0.06, 0), gold, false),
-		_box(Vector3(0.08, 0.7, 0.64), Vector3(0.3, 0.06, 0), gold, false),
-		_box(Vector3(0.12, 0.12, 0.02), Vector3(0, 0.12, -0.31), gold, false),
-	])
+		_box(Vector3(0.96, 0.62, 0.52), Vector3.ZERO, shape),
+	], _model("treasure_chest", 1.0, Vector3(0, -0.31, 0)))
 	_add("lifebuoy", "Life Ring", 3, 30, 0, [
-		_cyl(0.8, 0.14, Vector3.ZERO, Color(0.95, 0.45, 0.15)),
-		_cyl(0.42, 0.16, Vector3.ZERO, rope, false),
-	])
+		_cyl(0.78, 0.15, Vector3.ZERO, shape),
+	], _model("lifebuoy", 1.0, Vector3.ZERO, Vector3(-90, 0, 0)))
 
 
-static func _add(kind: String, display_name: String, mass: float, value: int, fuel: float, parts: Array) -> void:
-	_db[kind] = {"name": display_name, "mass": mass, "value": value, "fuel": fuel, "parts": parts}
+static func _add(kind: String, display_name: String, mass: float, value: int, fuel: float, parts: Array,
+		model := {}) -> void:
+	_db[kind] = {"name": display_name, "mass": mass, "value": value, "fuel": fuel, "parts": parts, "model": model}
+
+
+## A Poly Haven model: scale, where its origin sits (relative to the item's center) and its rotation.
+static func _model(asset: String, scale: float, offset: Vector3, rotation_degrees := Vector3.ZERO) -> Dictionary:
+	return {"path": MODELS % [asset, asset], "scale": scale, "offset": offset, "rotation": rotation_degrees}
 
 
 static func _box(size: Vector3, pos: Vector3, color: Color, solid := true) -> Dictionary:

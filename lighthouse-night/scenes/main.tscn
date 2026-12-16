@@ -1,25 +1,18 @@
 [gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/menu_backdrop.gd" id="2_menu_backdrop"]
+[ext_resource type="Script" path="res://scripts/settings_panel.gd" id="3_settings_panel"]
+[ext_resource type="Texture2D" path="res://ui/icons/lighthouse.svg" id="4_lighthouse"]
 
-[sub_resource type="Gradient" id="bg_gradient"]
-colors = PackedColorArray(0.03, 0.05, 0.12, 1, 0.08, 0.16, 0.22, 1)
+[sub_resource type="Gradient" id="gradient_1"]
+offsets = PackedFloat32Array(0, 0.42, 0.75)
+colors = PackedColorArray(0.02, 0.03, 0.06, 0.95, 0.02, 0.03, 0.06, 0.7, 0.02, 0.03, 0.06, 0)
 
-[sub_resource type="GradientTexture2D" id="bg_texture"]
-gradient = SubResource("bg_gradient")
-fill_from = Vector2(0, 0)
-fill_to = Vector2(0, 1)
-
-[sub_resource type="StyleBoxFlat" id="panel_style"]
-content_margin_left = 24.0
-content_margin_top = 20.0
-content_margin_right = 24.0
-content_margin_bottom = 20.0
-bg_color = Color(0.05, 0.04, 0.09, 0.7)
-corner_radius_top_left = 14
-corner_radius_top_right = 14
-corner_radius_bottom_right = 14
-corner_radius_bottom_left = 14
+[sub_resource type="GradientTexture2D" id="gradienttexture2d_2"]
+gradient = SubResource("gradient_1")
+width = 256
+height = 4
 
 [node name="Main" type="Node"]
 script = ExtResource("1_main")
@@ -31,152 +24,358 @@ _spawnable_scenes = PackedStringArray("res://scenes/game.tscn")
 spawn_path = NodePath("../Level")
 spawn_limit = 1
 
+[node name="Backdrop" type="Node3D" parent="."]
+script = ExtResource("2_menu_backdrop")
+
 [node name="Menu" type="CanvasLayer" parent="."]
 
 [node name="Root" type="Control" parent="Menu"]
 layout_mode = 3
 anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
+anchor_right = 1
+anchor_bottom = 1
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Background" type="TextureRect" parent="Menu/Root"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-texture = SubResource("bg_texture")
+[node name="Fade" type="TextureRect" parent="Menu/Root"]
+texture = SubResource("gradienttexture2d_2")
 expand_mode = 1
-
-[node name="Center" type="CenterContainer" parent="Menu/Root"]
+mouse_filter = 2
 layout_mode = 1
 anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
+anchor_right = 1
+anchor_bottom = 1
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="VBox" type="VBoxContainer" parent="Menu/Root/Center"]
+[node name="Side" type="MarginContainer" parent="Menu/Root"]
+theme_override_constants/margin_left = 64
+theme_override_constants/margin_top = 36
+theme_override_constants/margin_bottom = 28
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1
+offset_right = 600
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="Menu/Root/Side"]
+alignment = 1
+theme_override_constants/separation = 14
 layout_mode = 2
+
+[node name="Logo" type="HBoxContainer" parent="Menu/Root/Side/VBox"]
+theme_override_constants/separation = 16
+layout_mode = 2
+
+[node name="Icon" type="TextureRect" parent="Menu/Root/Side/VBox/Logo"]
+texture = ExtResource("4_lighthouse")
+custom_minimum_size = Vector2(120, 120)
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+size_flags_vertical = 4
+layout_mode = 2
+
+[node name="Titles" type="VBoxContainer" parent="Menu/Root/Side/VBox/Logo"]
+alignment = 1
+theme_override_constants/separation = 2
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Menu/Root/Side/VBox/Logo/Titles"]
+theme_type_variation = &"HeaderLarge"
+text = "LIGHTHOUSE\nNIGHT"
+layout_mode = 2
+
+[node name="Tagline" type="Label" parent="Menu/Root/Side/VBox"]
+theme_type_variation = &"Caption"
+theme_override_font_sizes/font_size = 17
+text = "Keep the light burning through the storm. Co-op for 1 to 8 keepers."
+layout_mode = 2
+
+[node name="Card" type="PanelContainer" parent="Menu/Root/Side/VBox"]
+theme_type_variation = &"Card"
+custom_minimum_size = Vector2(520, 0)
+layout_mode = 2
+
+[node name="Form" type="VBoxContainer" parent="Menu/Root/Side/VBox/Card"]
 theme_override_constants/separation = 10
-
-[node name="Title" type="Label" parent="Menu/Root/Center/VBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.82, 0.4, 1)
-theme_override_colors/font_outline_color = Color(0.08, 0.04, 0.12, 1)
-theme_override_constants/outline_size = 18
-theme_override_font_sizes/font_size = 72
-text = "LIGHTHOUSE NIGHT"
-horizontal_alignment = 1
 
-[node name="Tagline" type="Label" parent="Menu/Root/Center/VBox"]
+[node name="YouLabel" type="Label" parent="Menu/Root/Side/VBox/Card/Form"]
+theme_type_variation = &"HeaderSmall"
+text = "YOUR KEEPER"
 layout_mode = 2
-theme_override_colors/font_color = Color(0.7, 0.85, 1, 1)
-theme_override_font_sizes/font_size = 18
-text = "keep the light burning through the storm  ·  co-op for 1-8 keepers"
-horizontal_alignment = 1
 
-[node name="Panel" type="PanelContainer" parent="Menu/Root/Center/VBox"]
-custom_minimum_size = Vector2(500, 0)
-layout_mode = 2
-size_flags_horizontal = 4
-theme_override_styles/panel = SubResource("panel_style")
-
-[node name="Form" type="VBoxContainer" parent="Menu/Root/Center/VBox/Panel"]
-layout_mode = 2
+[node name="YouRow" type="HBoxContainer" parent="Menu/Root/Side/VBox/Card/Form"]
 theme_override_constants/separation = 10
-
-[node name="YouLabel" type="Label" parent="Menu/Root/Center/VBox/Panel/Form"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.75, 0.75, 0.85, 1)
-text = "Your keeper (name and raincoat color)"
-
-[node name="YouRow" type="HBoxContainer" parent="Menu/Root/Center/VBox/Panel/Form"]
 layout_mode = 2
 
-[node name="NameEdit" type="LineEdit" parent="Menu/Root/Center/VBox/Panel/Form/YouRow"]
+[node name="NameEdit" type="LineEdit" parent="Menu/Root/Side/VBox/Card/Form/YouRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 40)
-layout_mode = 2
+custom_minimum_size = Vector2(0, 44)
 size_flags_horizontal = 3
 placeholder_text = "Your name"
 max_length = 16
-
-[node name="ColorButton" type="ColorPickerButton" parent="Menu/Root/Center/VBox/Panel/Form/YouRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(70, 40)
 layout_mode = 2
+
+[node name="ColorButton" type="ColorPickerButton" parent="Menu/Root/Side/VBox/Card/Form/YouRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(64, 44)
 edit_alpha = false
-
-[node name="Separator" type="HSeparator" parent="Menu/Root/Center/VBox/Panel/Form"]
+tooltip_text = "Pick any color"
 layout_mode = 2
 
-[node name="HostButton" type="Button" parent="Menu/Root/Center/VBox/Panel/Form"]
+[node name="Swatches" type="HBoxContainer" parent="Menu/Root/Side/VBox/Card/Form"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 50)
+theme_override_constants/separation = 8
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
+
+[node name="HostButton" type="Button" parent="Menu/Root/Side/VBox/Card/Form"]
+unique_name_in_owner = true
+theme_type_variation = &"PrimaryButton"
+custom_minimum_size = Vector2(0, 56)
 text = "Host a Game"
-
-[node name="JoinLabel" type="Label" parent="Menu/Root/Center/VBox/Panel/Form"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.75, 0.75, 0.85, 1)
-text = "... or join a friend (their IP address and port)"
-
-[node name="JoinRow" type="HBoxContainer" parent="Menu/Root/Center/VBox/Panel/Form"]
 layout_mode = 2
 
-[node name="AddressEdit" type="LineEdit" parent="Menu/Root/Center/VBox/Panel/Form/JoinRow"]
+[node name="Sep" type="HSeparator" parent="Menu/Root/Side/VBox/Card/Form"]
+layout_mode = 2
+
+[node name="JoinLabel" type="Label" parent="Menu/Root/Side/VBox/Card/Form"]
+theme_type_variation = &"HeaderSmall"
+text = "JOIN A FRIEND"
+layout_mode = 2
+
+[node name="JoinRow" type="HBoxContainer" parent="Menu/Root/Side/VBox/Card/Form"]
+theme_override_constants/separation = 10
+layout_mode = 2
+
+[node name="AddressEdit" type="LineEdit" parent="Menu/Root/Side/VBox/Card/Form/JoinRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 40)
-layout_mode = 2
+custom_minimum_size = Vector2(0, 44)
 size_flags_horizontal = 3
 placeholder_text = "Host's IP address, e.g. 192.168.1.20"
-
-[node name="PortEdit" type="SpinBox" parent="Menu/Root/Center/VBox/Panel/Form/JoinRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(110, 40)
 layout_mode = 2
-min_value = 1024.0
-max_value = 65535.0
-value = 7777.0
+
+[node name="PortEdit" type="SpinBox" parent="Menu/Root/Side/VBox/Card/Form/JoinRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 44)
+min_value = 1024
+max_value = 65535
+value = 7777
 rounded = true
-
-[node name="JoinButton" type="Button" parent="Menu/Root/Center/VBox/Panel/Form"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 50)
+tooltip_text = "Port (UDP)"
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
+
+[node name="JoinButtons" type="HBoxContainer" parent="Menu/Root/Side/VBox/Card/Form"]
+theme_override_constants/separation = 10
+layout_mode = 2
+
+[node name="JoinButton" type="Button" parent="Menu/Root/Side/VBox/Card/Form/JoinButtons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 46)
+size_flags_horizontal = 3
 text = "Join"
-
-[node name="CancelButton" type="Button" parent="Menu/Root/Center/VBox/Panel/Form"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
+
+[node name="CancelButton" type="Button" parent="Menu/Root/Side/VBox/Card/Form/JoinButtons"]
+unique_name_in_owner = true
+theme_type_variation = &"DangerButton"
+custom_minimum_size = Vector2(130, 46)
 text = "Cancel"
-
-[node name="StatusLabel" type="Label" parent="Menu/Root/Center/VBox/Panel/Form"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(450, 0)
 layout_mode = 2
+
+[node name="StatusLabel" type="Label" parent="Menu/Root/Side/VBox/Card/Form"]
+unique_name_in_owner = true
 horizontal_alignment = 1
 autowrap_mode = 3
-
-[node name="Help" type="Label" parent="Menu/Root/Center/VBox"]
-custom_minimum_size = Vector2(560, 0)
+custom_minimum_size = Vector2(460, 0)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.7, 0.72, 0.8, 1)
-theme_override_font_sizes/font_size = 14
-text = "Same Wi-Fi? Join with the host's local IP. Over the internet? Use a free virtual LAN like Tailscale or ZeroTier, or forward UDP port 7777 on the host's router. See README.md."
-horizontal_alignment = 1
-autowrap_mode = 3
 
-[node name="QuitButton" type="Button" parent="Menu/Root/Center/VBox"]
+[node name="BottomRow" type="HBoxContainer" parent="Menu/Root/Side/VBox"]
+theme_override_constants/separation = 6
+layout_mode = 2
+
+[node name="SettingsButton" type="Button" parent="Menu/Root/Side/VBox/BottomRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(160, 36)
+theme_type_variation = &"FlatButton"
+text = "Settings"
 layout_mode = 2
-size_flags_horizontal = 4
+
+[node name="CreditsButton" type="Button" parent="Menu/Root/Side/VBox/BottomRow"]
+unique_name_in_owner = true
+theme_type_variation = &"FlatButton"
+text = "Credits"
+layout_mode = 2
+
+[node name="HelpButton" type="Button" parent="Menu/Root/Side/VBox/BottomRow"]
+unique_name_in_owner = true
+theme_type_variation = &"FlatButton"
+text = "How to play online"
+layout_mode = 2
+
+[node name="Spacer" type="Control" parent="Menu/Root/Side/VBox/BottomRow"]
+size_flags_horizontal = 3
+mouse_filter = 2
+layout_mode = 2
+
+[node name="QuitButton" type="Button" parent="Menu/Root/Side/VBox/BottomRow"]
+unique_name_in_owner = true
+theme_type_variation = &"FlatButton"
 text = "Quit"
+layout_mode = 2
+
+[node name="Version" type="Label" parent="Menu/Root"]
+theme_type_variation = &"Caption"
+theme_override_font_sizes/font_size = 13
+text = "Prototype  ·  made with Godot"
+horizontal_alignment = 2
+mouse_filter = 2
+layout_mode = 1
+anchor_left = 1
+anchor_top = 1
+anchor_right = 1
+anchor_bottom = 1
+offset_left = -320
+offset_top = -34
+offset_right = -18
+offset_bottom = -12
+grow_horizontal = 0
+grow_vertical = 0
+
+[node name="SettingsWindow" type="ColorRect" parent="Menu/Root"]
+unique_name_in_owner = true
+visible = false
+color = Color(0.01, 0.02, 0.04, 0.7)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1
+anchor_bottom = 1
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Center" type="CenterContainer" parent="Menu/Root/SettingsWindow"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1
+anchor_bottom = 1
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="Menu/Root/SettingsWindow/Center"]
+custom_minimum_size = Vector2(460, 0)
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="Menu/Root/SettingsWindow/Center/Panel"]
+theme_override_constants/separation = 14
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Menu/Root/SettingsWindow/Center/Panel/VBox"]
+theme_type_variation = &"HeaderMedium"
+text = "Settings"
+layout_mode = 2
+
+[node name="SettingsPanel" type="VBoxContainer" parent="Menu/Root/SettingsWindow/Center/Panel/VBox"]
+script = ExtResource("3_settings_panel")
+layout_mode = 2
+
+[node name="CloseButton" type="Button" parent="Menu/Root/SettingsWindow/Center/Panel/VBox"]
+theme_type_variation = &"PrimaryButton"
+custom_minimum_size = Vector2(0, 50)
+text = "Done"
+layout_mode = 2
+
+[node name="CreditsWindow" type="ColorRect" parent="Menu/Root"]
+unique_name_in_owner = true
+visible = false
+color = Color(0.01, 0.02, 0.04, 0.7)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1
+anchor_bottom = 1
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Center" type="CenterContainer" parent="Menu/Root/CreditsWindow"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1
+anchor_bottom = 1
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="Menu/Root/CreditsWindow/Center"]
+custom_minimum_size = Vector2(760, 0)
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="Menu/Root/CreditsWindow/Center/Panel"]
+theme_override_constants/separation = 14
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Menu/Root/CreditsWindow/Center/Panel/VBox"]
+theme_type_variation = &"HeaderMedium"
+text = "Credits"
+layout_mode = 2
+
+[node name="Scroll" type="ScrollContainer" parent="Menu/Root/CreditsWindow/Center/Panel/VBox"]
+custom_minimum_size = Vector2(0, 420)
+horizontal_scroll_mode = 0
+layout_mode = 2
+
+[node name="CreditsText" type="RichTextLabel" parent="Menu/Root/CreditsWindow/Center/Panel/VBox/Scroll"]
+unique_name_in_owner = true
+bbcode_enabled = true
+fit_content = true
+size_flags_horizontal = 3
+theme_override_font_sizes/normal_font_size = 16
+theme_override_font_sizes/bold_font_size = 16
+layout_mode = 2
+
+[node name="CloseButton" type="Button" parent="Menu/Root/CreditsWindow/Center/Panel/VBox"]
+theme_type_variation = &"PrimaryButton"
+custom_minimum_size = Vector2(0, 50)
+text = "Close"
+layout_mode = 2
+
+[node name="HelpWindow" type="ColorRect" parent="Menu/Root"]
+unique_name_in_owner = true
+visible = false
+color = Color(0.01, 0.02, 0.04, 0.7)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1
+anchor_bottom = 1
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Center" type="CenterContainer" parent="Menu/Root/HelpWindow"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1
+anchor_bottom = 1
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="Menu/Root/HelpWindow/Center"]
+custom_minimum_size = Vector2(620, 0)
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="Menu/Root/HelpWindow/Center/Panel"]
+theme_override_constants/separation = 14
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Menu/Root/HelpWindow/Center/Panel/VBox"]
+theme_type_variation = &"HeaderMedium"
+text = "Playing online"
+layout_mode = 2
+
+[node name="Text" type="Label" parent="Menu/Root/HelpWindow/Center/Panel/VBox"]
+autowrap_mode = 3
+custom_minimum_size = Vector2(560, 0)
+text = "Same Wi-Fi or LAN: the host clicks \"Host a Game\". Friends type the host's local IP address (for example 192.168.1.20) and click Join.\n\nOver the internet: use a free virtual LAN such as Tailscale or ZeroTier and join with the host's address there. Or the host forwards UDP port 7777 on their router and friends use the host's public IP.\n\nUp to 8 keepers can play. Everyone needs the same version of the game."
+layout_mode = 2
+
+[node name="CloseButton" type="Button" parent="Menu/Root/HelpWindow/Center/Panel/VBox"]
+theme_type_variation = &"PrimaryButton"
+custom_minimum_size = Vector2(0, 50)
+text = "Got it"
+layout_mode = 2

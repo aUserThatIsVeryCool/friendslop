@@ -19,6 +19,7 @@ var _storm_shown := 0.0
 var _fog_shown := 0.0
 var _dawn_shown := 0.0
 var _flash := 0.0
+var _sea_sound: AudioStreamPlayer
 
 @onready var environment: Environment = $WorldEnvironment.environment
 @onready var sky_material: ProceduralSkyMaterial = environment.sky.sky_material
@@ -37,6 +38,15 @@ func _ready() -> void:
 	rain_sound.volume_db = -60.0
 	wind_sound.play()
 	rain_sound.play()
+	# Surf crashing on the rocks, always there in the background.
+	_sea_sound = AudioStreamPlayer.new()
+	_sea_sound.stream = Sfx.get_loop("sea_loop")
+	_sea_sound.bus = Sfx.BUS
+	_sea_sound.volume_db = -60.0
+	add_child(_sea_sound)
+	_sea_sound.play()
+	wind_sound.bus = Sfx.BUS
+	rain_sound.bus = Sfx.BUS
 
 
 func set_targets(p_storm: float, p_fog: float, p_dawn: float, p_wind: Vector3) -> void:
@@ -50,7 +60,7 @@ func set_targets(p_storm: float, p_fog: float, p_dawn: float, p_wind: Vector3) -
 func lightning() -> void:
 	_flash = 1.0
 	var delay := randf_range(0.3, 1.2)
-	get_tree().create_timer(delay).timeout.connect(func() -> void: Sfx.play_ui("thunder", 2.0))
+	get_tree().create_timer(delay).timeout.connect(func() -> void: Sfx.play_ui("thunder", randf_range(-4.0, 0.0)))
 
 
 func _process(delta: float) -> void:
@@ -95,3 +105,6 @@ func _process(delta: float) -> void:
 	wind_sound.volume_db = linear_to_db(maxf(wind_strength, 0.001)) - 4.0 + muffle
 	wind_sound.pitch_scale = 0.8 + wind_strength * 0.5
 	rain_sound.volume_db = linear_to_db(maxf(rain_amount, 0.001)) - 6.0 + muffle
+	# The surf is loudest down by the water and in a storm.
+	var height := 0.0 if camera == null else clampf((camera.global_position.y - Layout.GROUND_Y) / 12.0, 0.0, 1.0)
+	_sea_sound.volume_db = linear_to_db(0.35 + _storm_shown * 0.65) - 8.0 - height * 6.0 + muffle

@@ -51,7 +51,7 @@ plus enough unlocks to make you want "one more night". Lighthouse Night gets its
 
 | Creature | Behavior | Counter | In prototype |
 |---|---|---|---|
-| **Brineling** | Climbs the rocks, then the tower, then smashes the lamp glass | Shove it off. The lamp beam scares it | ✅ |
+| **Brine Crab** | Climbs the rocks, then the tower, then smashes the lamp glass | Shove it off. The lamp beam scares it | ✅ |
 | **Gull Thieves** | Snatch oil cans and drop them in the sea | Yell, throw things at them | Planned |
 | **Tide Eel** | Grabs keepers standing near the water | Stay out of the shallows, a buddy pulls you free | Planned |
 | **Snuffer** | Invisible in the dark, puts out lanterns | Only visible in the beam | Planned |
@@ -97,12 +97,16 @@ Planned: flare gun, harpoon, oil pulley lift between floors, lightning rod, rope
 
 ## 9. Scope and what to build next (in order)
 
-1. ✅ **Prototype** (this repo): one lighthouse, Brinelings, ships, fuel, glass, horn, fog, storm, the shop, a 3-strike rule.
+1. ✅ **Prototype** (this repo): one lighthouse, Brine Crabs, ships, fuel, glass, horn, fog, storm, the shop, a 3-strike rule.
    Nights are 4 minutes and simply repeat, getting harder each time (the 7-night season comes next).
 2. **Content pass 1**: 2 more creatures, the generator, the rowboat, gale + rogue wave, the boss night, a run of 7 nights.
-3. **Feel pass**: real sounds and music, proximity voice, animations, a settings menu, controller support.
+3. **Feel pass**: ✅ real models, sounds and music (free assets, see CREDITS.md), ✅ animated keepers and crabs,
+   ✅ new UI with a settings menu, ✅ third person view. Still to do: an original keeper character (the Godot plush
+   is a stand-in), proximity voice, controller support.
 4. **Steam pass**: Steam lobbies (no more IP addresses), achievements, the store page, a trailer from the funniest clips.
 5. **Content pass 2**: a second and third lighthouse, cosmetics, daily storm.
 
 **Costs:** Godot is free. Publishing on Steam costs a one-time **$100** per game.
-Everything else here (art from simple shapes, code-generated sounds) can stay free or cheap.
+Everything else can stay free: the art, sounds and music come from CC0 / CC BY / MIT / OFL assets that allow
+commercial use (credits are in CREDITS.md and on the in-game Credits screen). Budget for an original keeper character
+(a freelance 3D artist, or keep it simple and model one yourself) before the Steam release.

@@ -1,6 +1,7 @@
 class_name Brineling
 extends CharacterBody3D
-## A small, slimy sea creature that climbs the rocks and the tower to smash the lamp glass.
+## A Brine Crab: climbs the rocks and the tower to smash the lamp glass.
+## Model: "Crab - Low Poly Animated" from OpenGameArt (CC0), see CREDITS.md.
 ##
 ## The host decides everything it does (a simple "state machine", see State below).
 ## Everyone else only sees its position and state, smoothed.
@@ -44,19 +45,49 @@ var _after_flinch := State.SWIM
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
 @onready var body_mesh: Node3D = $Model
+@onready var _anim: AnimationPlayer = $Model/Crab/AnimationPlayer
+var _shown_anim := ""
 
 
 func _ready() -> void:
 	add_to_group("creatures")
 	global_position = sync_pos
 	rotation.y = sync_yaw
+	_dress_crab()
+
+
+## Makes the crab readable at night (a little glow and a rim) and gives it glowing eyes.
+func _dress_crab() -> void:
+	for anim_name in _anim.get_animation_list():
+		_anim.get_animation(anim_name).loop_mode = Animation.LOOP_LINEAR
+	var mesh: MeshInstance3D = $Model/Crab.find_children("*", "MeshInstance3D", true, false)[0]
+	var skin := (mesh.mesh.surface_get_material(0) as StandardMaterial3D).duplicate() as StandardMaterial3D
+	skin.roughness = 0.35
+	skin.rim_enabled = true
+	skin.rim = 0.7
+	skin.rim_tint = 0.6
+	skin.emission_enabled = true
+	skin.emission = Color(0.35, 0.08, 0.05)
+	skin.emission_energy_multiplier = 0.6
+	mesh.material_override = skin
 	var eye_material := StandardMaterial3D.new()
 	eye_material.albedo_color = Color(0.7, 1.0, 0.4)
 	eye_material.emission_enabled = true
 	eye_material.emission = Color(0.6, 1.0, 0.3)
-	eye_material.emission_energy_multiplier = 4.0
-	$Model/EyeL.material_override = eye_material
-	$Model/EyeR.material_override = eye_material
+	eye_material.emission_energy_multiplier = 5.0
+	var eye_mesh := SphereMesh.new()
+	eye_mesh.radius = 0.1
+	eye_mesh.height = 0.2
+	eye_mesh.material = eye_material
+	var skeleton: Skeleton3D = $Model/Crab.find_children("*", "Skeleton3D", true, false)[0]
+	for bone_name in ["left eye", "right eye"]:
+		var attachment := BoneAttachment3D.new()
+		attachment.bone_name = bone_name
+		skeleton.add_child(attachment)
+		var eye := MeshInstance3D.new()
+		eye.mesh = eye_mesh
+		eye.position = Vector3(0, 0.12, 0)
+		attachment.add_child(eye)
 
 
 func _physics_process(delta: float) -> void:
@@ -252,7 +283,7 @@ func _hit(direction: Vector3) -> void:
 	if _hit_cooldown > 0.0 or state == State.FALL:
 		return
 	_hit_cooldown = 0.3
-	_play_fx.rpc("oof")
+	_play_fx.rpc("creature_hurt")
 	if _take_damage(1):
 		return
 	match state:
@@ -279,21 +310,41 @@ func _take_damage(amount: int) -> bool:
 
 func _animate(delta: float) -> void:
 	var wiggle := sin(Time.get_ticks_msec() / 1000.0 * 10.0)
+	var anim_name := "walk"
+	var speed := 1.0
 	match state:
 		State.CLIMB_TOWER, State.CLIMB_ROCK:
 			body_mesh.rotation.x = lerpf(body_mesh.rotation.x, -1.2, 1.0 - exp(-8.0 * delta))
-			body_mesh.position.y = wiggle * 0.05
+			body_mesh.position.y = 0.3 + wiggle * 0.04
+			speed = 1.4
 		State.FALL:
 			body_mesh.rotation.x += delta * 9.0
+			speed = 2.5
+		State.SWIM:
+			body_mesh.rotation.x = lerpf(body_mesh.rotation.x, 0.0, 1.0 - exp(-8.0 * delta))
+			body_mesh.position.y = wiggle * 0.03
+			speed = 0.7
+		State.ATTACK:
+			body_mesh.rotation.x = lerpf(body_mesh.rotation.x, 0.0, 1.0 - exp(-8.0 * delta))
+			body_mesh.position.y = 0.0
+			speed = 2.2
+		State.FLINCH:
+			anim_name = "idle"
+			speed = 3.0
 		_:
 			body_mesh.rotation.x = lerpf(body_mesh.rotation.x, 0.0, 1.0 - exp(-8.0 * delta))
 			body_mesh.position.y = 0.0
-	body_mesh.scale = Vector3(1.0 + wiggle * 0.05, 1.0 - wiggle * 0.05, 1.0)
+	if anim_name != _shown_anim:
+		_shown_anim = anim_name
+		_anim.play(anim_name, 0.15)
+	_anim.speed_scale = speed
+	var squish := wiggle * (0.08 if state == State.ATTACK else 0.03)
+	body_mesh.scale = Vector3(1.0 + squish, 1.0 - squish, 1.0)
 
 
 @rpc("authority", "call_local", "unreliable")
 func _play_fx(sound: String) -> void:
-	Sfx.play_at(global_position, sound, randf_range(1.3, 1.7) if sound == "oof" else randf_range(0.9, 1.15))
+	Sfx.play_at(global_position, sound, randf_range(0.9, 1.15))
 
 
 func _game() -> Node:

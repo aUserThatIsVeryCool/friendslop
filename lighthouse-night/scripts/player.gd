@@ -1,10 +1,22 @@
 class_name Player
 extends CharacterBody3D
-## A lighthouse keeper.
+## A lighthouse keeper (the Godot Plush character, tinted in the player's color).
 ##
 ## Every player controls their own keeper on their own computer (they are its
 ## "multiplayer authority"). The position is shared with everyone else through
 ## the MultiplayerSynchronizer in player.tscn, and smoothed on their screens.
+## The animation state is shared too, so everyone sees the same walk, jump or swim.
+
+enum Anim { IDLE, WALK, RUN, JUMP, FALL, CLIMB, SWIM }
+
+const ANIM_STATES := {
+	Anim.IDLE: "idle", Anim.WALK: "walk", Anim.RUN: "run", Anim.JUMP: "jump",
+	Anim.FALL: "fall", Anim.CLIMB: "walk", Anim.SWIM: "fall",
+}
+const HAT_MODEL := "res://assets/models/fishermans_hat/fishermans_hat_1k.gltf"
+const LANTERN_MODEL := "res://assets/models/wooden_lantern_01/wooden_lantern_01_1k.gltf"
+const THIRD_PERSON_OFFSET := Vector3(0.55, 0.35, 3.3)
+const RAGDOLL_TIME := 1.1
 
 const WALK_SPEED := 4.5
 const SPRINT_SPEED := 7.0
@@ -32,6 +44,10 @@ var sync_pos := Vector3.ZERO
 var sync_yaw := 0.0
 var sync_pitch := 0.0
 var sync_climbing := false
+var sync_anim := Anim.IDLE
+
+## First or third person view (V). Remembered while the game runs.
+static var third_person := false
 
 ## What we are carrying (our own view of it; the host has the final say).
 var held_prop: Prop = null
@@ -42,16 +58,23 @@ var _yell_cooldown := 0.0
 var _interact_cooldown := 0.0
 var _push_cooldown := 0.0
 var _ladder_cooldown := 0.0
+var _ragdoll_left := 0.0
+var _was_on_floor := true
+var _fall_speed := 0.0
+var _shown_anim := -1
+var _last_yaw := 0.0
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _hud: Hud
 var _game: Node
+var _own_meshes: Array[GeometryInstance3D] = []
 
 @onready var head: Node3D = $Head
 @onready var camera: Camera3D = $Head/Camera3D
-@onready var ray: RayCast3D = $Head/Camera3D/InteractRay
-@onready var body_mesh: MeshInstance3D = $Body
+@onready var ray: RayCast3D = $Head/InteractRay
+@onready var skin: GodotPlushSkin = $Visual/Skin
 @onready var name_label: Label3D = $NameLabel
 @onready var voice: AudioStreamPlayer3D = $Voice
+@onready var footsteps: AudioStreamPlayer3D = $Footsteps
 @onready var ladder_sensor: Area3D = $LadderSensor
 
 
@@ -63,32 +86,72 @@ func _ready() -> void:
 	add_to_group("players")
 	_hud = get_tree().get_first_node_in_group("hud")
 	_game = get_tree().get_first_node_in_group("game")
-	var coat := StandardMaterial3D.new()
-	coat.albedo_color = player_color
-	coat.roughness = 0.35  # shiny raincoat
-	$Body.material_override = coat
-	var hat := StandardMaterial3D.new()
-	hat.albedo_color = player_color.darkened(0.25)
-	hat.roughness = 0.4
-	$HatBrim.material_override = hat
-	$HatTop.material_override = hat
+	skin.set_body_tint(player_color)
+	skin.footstep.connect(_on_footstep)
+	_dress_up()
 	name_label.text = player_name
 	name_label.modulate = player_color.lightened(0.3)
 	voice.stream = Sfx.get_sound("yell")
 	voice.pitch_scale = 0.6 + fposmod(peer_id * 0.618034, 1.0) * 0.6
 	global_position = sync_pos
 	rotation.y = sync_yaw
+	_last_yaw = rotation.y
+	for mesh: GeometryInstance3D in $Visual.find_children("*", "GeometryInstance3D", true, false):
+		_own_meshes.append(mesh)
 
 	if is_local():
 		camera.current = true
 		ray.add_exception(self)
 		name_label.hide()
-		for mesh: MeshInstance3D in find_children("*", "MeshInstance3D"):
-			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		_apply_view()
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	else:
 		ray.enabled = false
 		ladder_sensor.monitoring = false
+
+
+## A fisherman's hat on the head and a lantern in the right hand.
+func _dress_up() -> void:
+	var skeleton: Skeleton3D = skin.get_node("GodotPlushModel/Rig/Skeleton3D")
+	var hat := _attach_to_bone(skeleton, "DEF-head", HAT_MODEL, Vector3(0.0, 1.5, -0.02), 1.9)
+	hat.rotation_degrees.x = -8.0
+	var lantern := _attach_to_bone(skeleton, "DEF-hand.R", LANTERN_MODEL, Vector3(-0.66, 0.36, 0.26), 0.55)
+	var light := OmniLight3D.new()
+	light.light_color = Color(1.0, 0.78, 0.45)
+	light.light_energy = 0.9
+	light.omni_range = 6.0
+	light.position = Vector3(0.0, 0.25, 0.0)
+	lantern.add_child(light)
+	var flame := OmniLight3D.new()  # a tiny bright core so the lantern glass itself glows
+	flame.light_color = Color(1.0, 0.7, 0.35)
+	flame.light_energy = 2.0
+	flame.omni_range = 0.4
+	flame.position = Vector3(0.0, 0.25, 0.0)
+	lantern.add_child(flame)
+
+
+## Places a model so it sits at `model_pos` (model space, rest pose), then follows the bone.
+func _attach_to_bone(skeleton: Skeleton3D, bone: String, path: String, model_pos: Vector3, model_scale: float) -> Node3D:
+	var attachment := BoneAttachment3D.new()
+	attachment.bone_name = bone
+	skeleton.add_child(attachment)
+	var holder := Node3D.new()
+	attachment.add_child(holder)
+	var rest := skeleton.get_bone_global_rest(skeleton.find_bone(bone))
+	holder.transform = rest.affine_inverse() * Transform3D(Basis.IDENTITY, model_pos)
+	var model: Node3D = (load(path) as PackedScene).instantiate()
+	model.scale = Vector3.ONE * model_scale
+	holder.add_child(model)
+	return model
+
+
+func _apply_view() -> void:
+	var shadow := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if third_person \
+		else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	for mesh in _own_meshes:
+		mesh.cast_shadow = shadow
+	if not third_person:
+		camera.position = Vector3.ZERO
 
 
 func is_local() -> bool:
@@ -124,8 +187,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not is_local():
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		rotate_y(-event.relative.x * MOUSE_SENSITIVITY)
-		head.rotation.x = clampf(head.rotation.x - event.relative.y * MOUSE_SENSITIVITY, -1.45, 1.45)
+		var sensitivity := MOUSE_SENSITIVITY * Settings.mouse_sensitivity
+		rotate_y(-event.relative.x * sensitivity)
+		head.rotation.x = clampf(head.rotation.x - event.relative.y * sensitivity, -1.45, 1.45)
 		return
 	if event.is_action_released("grab"):
 		_drop()
@@ -151,6 +215,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		held_prop.request_rotate.rpc_id(1, 1)
 	elif event.is_action_pressed("rotate_right") and held_prop != null:
 		held_prop.request_rotate.rpc_id(1, -1)
+	elif event.is_action_pressed("toggle_view"):
+		third_person = not third_person
+		_apply_view()
 
 
 func _can_act() -> bool:
@@ -160,6 +227,35 @@ func _can_act() -> bool:
 
 
 # --- Movement --------------------------------------------------------------------------------------
+
+func _process(delta: float) -> void:
+	_ragdoll_left -= delta
+	if skin.ragdoll and _ragdoll_left <= 0.0:
+		skin.ragdoll = false
+	if sync_anim != _shown_anim:
+		_shown_anim = sync_anim
+		skin.set_state(ANIM_STATES[sync_anim])
+	# Lean into turns.
+	var turn := angle_difference(_last_yaw, rotation.y) / maxf(delta, 0.001)
+	_last_yaw = rotation.y
+	skin.tilt = move_toward(skin.tilt, clampf(-turn * 0.12, -0.8, 0.8), 3.0 * delta)
+	if is_local() and third_person:
+		_place_third_person_camera()
+
+
+## Behind the shoulder, pulled closer when a wall is in the way.
+func _place_third_person_camera() -> void:
+	var origin := head.global_position
+	var wanted := head.global_transform * THIRD_PERSON_OFFSET
+	var query := PhysicsRayQueryParameters3D.create(origin, wanted, 1)
+	query.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		camera.global_position = wanted
+	else:
+		var hit_pos: Vector3 = hit["position"]
+		camera.global_position = hit_pos + (origin - wanted).normalized() * 0.25
+
 
 func _physics_process(delta: float) -> void:
 	if not is_local():
@@ -216,6 +312,7 @@ func _physics_process(delta: float) -> void:
 			velocity.y -= _gravity * delta
 		elif jump:
 			velocity.y = JUMP_VELOCITY
+			_squash(1.2)
 		var accel := 12.0 if is_on_floor() else 2.5
 		if _stun > 0.0:
 			accel = 1.0  # shoved: slide around helplessly
@@ -226,7 +323,11 @@ func _physics_process(delta: float) -> void:
 		var wind_factor := 0.15 if swimming else 1.0
 		velocity += _game.wind_force() * (1.0 - wind_resistance) * wind_factor * delta
 
+	_fall_speed = minf(velocity.y, 0.0)
 	move_and_slide()
+	if is_on_floor() and not _was_on_floor and _fall_speed < -4.0:
+		_squash(0.75)  # landing thump
+	_was_on_floor = is_on_floor()
 
 	if wish.length_squared() > 0.1:
 		_push_props()
@@ -238,7 +339,37 @@ func _physics_process(delta: float) -> void:
 	sync_yaw = rotation.y
 	sync_pitch = head.rotation.x
 	sync_climbing = climbing
+	sync_anim = _pick_anim(climbing, swimming)
 	_update_hint()
+
+
+func _pick_anim(climbing: bool, swimming: bool) -> Anim:
+	if climbing:
+		return Anim.CLIMB if absf(velocity.y) > 0.2 else Anim.IDLE
+	if swimming:
+		return Anim.SWIM
+	if not is_on_floor():
+		return Anim.JUMP if velocity.y > 0.5 else Anim.FALL
+	var flat_speed := Vector2(velocity.x, velocity.z).length()
+	if flat_speed > (WALK_SPEED + SPRINT_SPEED) * 0.5:
+		return Anim.RUN
+	if flat_speed > 0.6:
+		return Anim.WALK
+	return Anim.IDLE
+
+
+## Footsteps come from the walk/run animations, so everyone hears every keeper.
+func _on_footstep(intensity: float) -> void:
+	var surface := "step_ground"
+	if global_position.y > Layout.GROUND_Y + 0.3 or Layout.flat_distance(global_position) < Layout.TOWER_RADIUS_BOTTOM:
+		surface = "step_wood"
+	elif Ocean.storm > 0.35:
+		surface = "step_wet"
+	if Sfx.quitting:
+		return
+	footsteps.stream = Sfx.get_variations(surface)
+	footsteps.volume_db = linear_to_db(clampf(intensity, 0.2, 1.5)) - 6.0
+	footsteps.play()
 
 
 func _steer(wish: Vector3, accel: float, delta: float) -> void:
@@ -383,7 +514,10 @@ func shove() -> void:
 @rpc("any_peer", "call_local", "reliable")
 func receive_shove(impulse: Vector3) -> void:
 	Sfx.play_at(global_position + Vector3.UP, "oof", voice.pitch_scale)
-	_squash()
+	# Flop over like a plush toy for a moment (only for looks).
+	skin.linear_velocity = impulse * 0.6
+	skin.ragdoll = true
+	_ragdoll_left = RAGDOLL_TIME
 	if is_local():
 		velocity = impulse.limit_length(15.0)
 		_stun = 0.5
@@ -399,14 +533,18 @@ func _try_yell() -> void:
 
 @rpc("authority", "call_local", "unreliable")
 func yell() -> void:
-	voice.play()
-	_squash()
+	if not Sfx.quitting:
+		voice.play()
+	_squash(0.8)
+	if not skin.ragdoll and not skin.is_waving():
+		skin.wave()
 
 
-func _squash() -> void:
+func _squash(amount := 0.8) -> void:
 	var tween := create_tween()
-	tween.tween_property(body_mesh, "scale", Vector3(1.15, 0.85, 1.15), 0.07)
-	tween.tween_property(body_mesh, "scale", Vector3.ONE, 0.18)
+	tween.set_ease(Tween.EASE_OUT)
+	tween.tween_property(skin, "squash_and_stretch", amount, 0.08)
+	tween.tween_property(skin, "squash_and_stretch", 1.0, 0.16)
 
 
 # --- HUD hint ------------------------------------------------------------------------------------------

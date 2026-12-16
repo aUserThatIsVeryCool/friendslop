@@ -229,7 +229,7 @@ func ship_wrecked(ship: Ship) -> void:
 	if phase != Phase.NIGHT:
 		return
 	wrecks += 1
-	_play_at.rpc(ship.global_position, "crash", 6.0)
+	_play_at.rpc(ship.global_position, "wreck", 10.0)
 	for i in randi_range(4, 6):
 		var offset := Vector3(randf_range(-3, 3), 1.0 + i * 0.4, randf_range(-3, 3))
 		_spawn_prop(Items.WRECK_LOOT.pick_random(), ship.global_position + offset, randf() * TAU)
@@ -237,7 +237,7 @@ func ship_wrecked(ship: Ship) -> void:
 		_fire_crew()
 	else:
 		_announce.rpc("SHIPWRECK!  (%d/%d)" % [wrecks, MAX_WRECKS],
-			"Its cargo is drifting toward the cove. Salvage it for money!", "crash")
+			"Its cargo is drifting toward the cove. Salvage it for money!", "lamp_out")
 
 
 ## Someone pressed [E] at the lamp or the horn.
@@ -330,7 +330,7 @@ func _run_night(delta: float) -> void:
 	if lamp_lit():
 		fuel = maxf(0.0, fuel - burn_rate() * delta)
 		if fuel <= 0.0:
-			_announce.rpc("THE LAMP IS OUT!", "No more oil. Bring oil cans up to the lamp room, quick!", "lose")
+			_announce.rpc("THE LAMP IS OUT!", "No more oil. Bring oil cans up to the lamp room, quick!", "lamp_out")
 	if fuel < fuel_max() * 0.2 and fuel > 0.0 and not _fuel_warned:
 		_fuel_warned = true
 		Network.system_message("The lamp is running low on oil!")
@@ -614,9 +614,27 @@ func _process(_delta: float) -> void:
 	if multiplayer.is_server():
 		lamp.apply_state(lamp_lit(), beam_angle, beam_speed(), beam_width(), true)
 		weather.set_targets(storm, fog, dawn, wind)
+	_update_music()
 	var resistance := 0.6 * level("sea_legs")
 	for player: Player in players_root.get_children():
 		player.wind_resistance = resistance
+
+
+## Calm music at night, switching to the danger track when things go wrong.
+func _update_music() -> void:
+	match phase:
+		Phase.LOBBY:
+			Music.play("menu", 0.7)
+		Phase.NIGHT:
+			var danger := not lamp_lit() or glass < glass_max() * 0.35 or creatures_root.get_child_count() >= 4
+			if danger:
+				Music.set_mix({"night": 0.25, "danger": 0.9})
+			else:
+				Music.set_mix({"night": 0.8 * (1.0 - dawn)})
+		Phase.DAWN:
+			Music.play("dawn", 0.75)
+		Phase.FIRED:
+			Music.stop()
 
 
 @rpc("authority", "call_local", "reliable")
@@ -627,7 +645,9 @@ func _announce(title: String, subtitle: String, sound: String) -> void:
 
 @rpc("authority", "call_local", "unreliable")
 func _play_at(pos: Vector3, sound: String, volume_db: float) -> void:
-	Sfx.play_at(pos, sound, randf_range(0.95, 1.05), volume_db)
+	# Ships are far out at sea, so their sounds carry further.
+	var reach := 120.0 if sound in ["wreck", "ship_bell"] else 45.0
+	Sfx.play_at(pos, sound, randf_range(0.95, 1.05), volume_db, reach)
 
 
 @rpc("authority", "call_local", "unreliable")
@@ -743,5 +763,4 @@ func _build_ship(data: Dictionary) -> Node:
 	ship.name = "Ship%d" % data["n"]
 	ship.side_angle = data["angle"]
 	ship.heading_sign = data["dir"]
-	ship.hull_color = data["color"]
 	return ship

@@ -1,80 +1,11 @@
-[gd_scene load_steps=20 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/player.gd" id="1_player"]
+[ext_resource type="PackedScene" path="res://assets/characters/godot_plush/godot_plush_skin.tscn" id="2_skin"]
 
 [sub_resource type="CapsuleShape3D" id="body_shape"]
 radius = 0.4
 height = 1.7
-
-[sub_resource type="CapsuleMesh" id="body_mesh"]
-radius = 0.4
-height = 1.7
-
-[sub_resource type="StandardMaterial3D" id="skin_material"]
-albedo_color = Color(0.93, 0.72, 0.6, 1)
-
-[sub_resource type="SphereMesh" id="face_mesh"]
-material = SubResource("skin_material")
-radius = 0.26
-height = 0.44
-
-[sub_resource type="StandardMaterial3D" id="beard_material"]
-albedo_color = Color(0.85, 0.84, 0.8, 1)
-roughness = 1.0
-
-[sub_resource type="SphereMesh" id="beard_mesh"]
-material = SubResource("beard_material")
-radius = 0.24
-height = 0.34
-
-[sub_resource type="StandardMaterial3D" id="nose_material"]
-albedo_color = Color(0.9, 0.42, 0.38, 1)
-
-[sub_resource type="SphereMesh" id="nose_mesh"]
-material = SubResource("nose_material")
-radius = 0.065
-height = 0.13
-
-[sub_resource type="StandardMaterial3D" id="eye_material"]
-albedo_color = Color(0.05, 0.05, 0.06, 1)
-
-[sub_resource type="SphereMesh" id="eye_mesh"]
-material = SubResource("eye_material")
-radius = 0.04
-height = 0.08
-
-[sub_resource type="CylinderMesh" id="brim_mesh"]
-top_radius = 0.55
-bottom_radius = 0.58
-height = 0.06
-
-[sub_resource type="CylinderMesh" id="hat_top_mesh"]
-top_radius = 0.24
-bottom_radius = 0.4
-height = 0.3
-
-[sub_resource type="StandardMaterial3D" id="lantern_frame_material"]
-albedo_color = Color(0.2, 0.18, 0.15, 1)
-metallic = 0.6
-roughness = 0.5
-
-[sub_resource type="CylinderMesh" id="lantern_frame_mesh"]
-material = SubResource("lantern_frame_material")
-top_radius = 0.05
-bottom_radius = 0.1
-height = 0.08
-
-[sub_resource type="StandardMaterial3D" id="lantern_glow_material"]
-albedo_color = Color(1, 0.85, 0.5, 1)
-emission_enabled = true
-emission = Color(1, 0.7, 0.3, 1)
-emission_energy_multiplier = 3.0
-
-[sub_resource type="CylinderMesh" id="lantern_glass_mesh"]
-material = SubResource("lantern_glow_material")
-top_radius = 0.08
-bottom_radius = 0.08
-height = 0.16
 
 [sub_resource type="CylinderShape3D" id="ladder_sensor_shape"]
 height = 1.6
@@ -93,6 +24,9 @@ properties/2/replication_mode = 1
 properties/3/path = NodePath(".:sync_climbing")
 properties/3/spawn = true
 properties/3/replication_mode = 2
+properties/4/path = NodePath(".:sync_anim")
+properties/4/spawn = true
+properties/4/replication_mode = 2
 
 [node name="Player" type="CharacterBody3D"]
 collision_layer = 2
@@ -103,53 +37,10 @@ script = ExtResource("1_player")
 position = Vector3(0, 0.85, 0)
 shape = SubResource("body_shape")
 
-[node name="Body" type="MeshInstance3D" parent="."]
-position = Vector3(0, 0.85, 0)
-mesh = SubResource("body_mesh")
+[node name="Visual" type="Node3D" parent="."]
+transform = Transform3D(-1, 0, -8.74228e-08, 0, 1, 0, 8.74228e-08, 0, -1, 0, 0, 0)
 
-[node name="Face" type="MeshInstance3D" parent="."]
-position = Vector3(0, 1.4, -0.2)
-mesh = SubResource("face_mesh")
-
-[node name="Beard" type="MeshInstance3D" parent="."]
-position = Vector3(0, 1.2, -0.27)
-mesh = SubResource("beard_mesh")
-
-[node name="Nose" type="MeshInstance3D" parent="."]
-position = Vector3(0, 1.38, -0.45)
-mesh = SubResource("nose_mesh")
-
-[node name="EyeLeft" type="MeshInstance3D" parent="."]
-position = Vector3(-0.1, 1.48, -0.41)
-mesh = SubResource("eye_mesh")
-
-[node name="EyeRight" type="MeshInstance3D" parent="."]
-position = Vector3(0.1, 1.48, -0.41)
-mesh = SubResource("eye_mesh")
-
-[node name="HatBrim" type="MeshInstance3D" parent="."]
-position = Vector3(0, 1.7, 0.04)
-rotation_degrees = Vector3(-7, 0, 0)
-mesh = SubResource("brim_mesh")
-
-[node name="HatTop" type="MeshInstance3D" parent="."]
-position = Vector3(0, 1.86, 0.02)
-mesh = SubResource("hat_top_mesh")
-
-[node name="Lantern" type="Node3D" parent="."]
-position = Vector3(0.42, 0.85, -0.18)
-
-[node name="Frame" type="MeshInstance3D" parent="Lantern"]
-position = Vector3(0, 0.12, 0)
-mesh = SubResource("lantern_frame_mesh")
-
-[node name="Glass" type="MeshInstance3D" parent="Lantern"]
-mesh = SubResource("lantern_glass_mesh")
-
-[node name="Light" type="OmniLight3D" parent="Lantern"]
-light_color = Color(1, 0.78, 0.45, 1)
-light_energy = 0.9
-omni_range = 6.0
+[node name="Skin" parent="Visual" instance=ExtResource("2_skin")]
 
 [node name="Head" type="Node3D" parent="."]
 position = Vector3(0, 1.5, 0)
@@ -159,12 +50,12 @@ fov = 80.0
 near = 0.05
 far = 400.0
 
-[node name="InteractRay" type="RayCast3D" parent="Head/Camera3D"]
+[node name="InteractRay" type="RayCast3D" parent="Head"]
 target_position = Vector3(0, 0, -3.5)
 collision_mask = 15
 
 [node name="NameLabel" type="Label3D" parent="."]
-position = Vector3(0, 2.3, 0)
+position = Vector3(0, 2.05, 0)
 pixel_size = 0.004
 billboard = 1
 font_size = 48
@@ -172,8 +63,13 @@ outline_size = 14
 text = "Keeper"
 
 [node name="Voice" type="AudioStreamPlayer3D" parent="."]
-position = Vector3(0, 1.4, 0)
+position = Vector3(0, 1.2, 0)
 max_distance = 45.0
+
+[node name="Footsteps" type="AudioStreamPlayer3D" parent="."]
+position = Vector3(0, 0.1, 0)
+volume_db = -6.0
+max_distance = 20.0
 
 [node name="LadderSensor" type="Area3D" parent="."]
 collision_layer = 0
