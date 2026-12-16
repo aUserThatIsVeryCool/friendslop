@@ -1,0 +1,97 @@
+extends Node3D
+## Rain, fog, lightning, wind sounds and the sunrise. Looks and sounds only:
+## the host decides the weather (game.gd) and every computer draws it here.
+
+const NIGHT_SKY_TOP := Color(0.01, 0.015, 0.035)
+const NIGHT_SKY_HORIZON := Color(0.05, 0.07, 0.11)
+const DAWN_SKY_TOP := Color(0.25, 0.38, 0.6)
+const DAWN_SKY_HORIZON := Color(0.95, 0.6, 0.42)
+const NIGHT_FOG := Color(0.05, 0.07, 0.1)
+const DAWN_FOG := Color(0.62, 0.55, 0.55)
+
+## Targets set by the game; the visuals ease toward them.
+var storm := 0.0
+var fog := 0.0
+var dawn := 0.0
+var wind := Vector3.ZERO
+
+var _storm_shown := 0.0
+var _fog_shown := 0.0
+var _dawn_shown := 0.0
+var _flash := 0.0
+
+@onready var environment: Environment = $WorldEnvironment.environment
+@onready var sky_material: ProceduralSkyMaterial = environment.sky.sky_material
+@onready var moon: DirectionalLight3D = $Moon
+@onready var rain: GPUParticles3D = $Rain
+@onready var rain_material: ParticleProcessMaterial = rain.process_material
+@onready var wind_sound: AudioStreamPlayer = $WindSound
+@onready var rain_sound: AudioStreamPlayer = $RainSound
+@onready var sea_material: ShaderMaterial = ($"../Sea" as MeshInstance3D).mesh.material
+
+
+func _ready() -> void:
+	wind_sound.stream = Sfx.get_loop("wind_loop")
+	rain_sound.stream = Sfx.get_loop("rain_loop")
+	wind_sound.volume_db = -60.0
+	rain_sound.volume_db = -60.0
+	wind_sound.play()
+	rain_sound.play()
+
+
+func set_targets(p_storm: float, p_fog: float, p_dawn: float, p_wind: Vector3) -> void:
+	storm = p_storm
+	fog = p_fog
+	dawn = p_dawn
+	wind = p_wind
+
+
+## A lightning flash, with thunder a moment later.
+func lightning() -> void:
+	_flash = 1.0
+	var delay := randf_range(0.3, 1.2)
+	get_tree().create_timer(delay).timeout.connect(func() -> void: Sfx.play_ui("thunder", 2.0))
+
+
+func _process(delta: float) -> void:
+	var ease_weight := 1.0 - exp(-0.6 * delta)
+	_storm_shown = lerpf(_storm_shown, storm, ease_weight)
+	_fog_shown = lerpf(_fog_shown, fog, 1.0 - exp(-0.9 * delta))
+	_dawn_shown = lerpf(_dawn_shown, dawn, 1.0 - exp(-0.8 * delta))
+	_flash = maxf(0.0, _flash - delta * 2.5)
+	var flicker := _flash * (0.6 + 0.4 * sin(_flash * 40.0))
+
+	Ocean.storm = _storm_shown
+	sea_material.set_shader_parameter("storm", _storm_shown)
+	sea_material.set_shader_parameter("sea_time", Ocean.time())
+
+	# Sky and light.
+	sky_material.sky_top_color = NIGHT_SKY_TOP.lerp(DAWN_SKY_TOP, _dawn_shown).lerp(Color(0.6, 0.65, 0.8), flicker * 0.6)
+	sky_material.sky_horizon_color = NIGHT_SKY_HORIZON.lerp(DAWN_SKY_HORIZON, _dawn_shown).lerp(Color(0.7, 0.75, 0.9), flicker * 0.6)
+	sky_material.ground_horizon_color = sky_material.sky_horizon_color
+	sky_material.ground_bottom_color = sky_material.sky_top_color
+	moon.light_energy = lerpf(0.3, 1.1, _dawn_shown) + flicker * 2.5
+	moon.light_color = Color(0.55, 0.65, 0.9).lerp(Color(1.0, 0.75, 0.55), _dawn_shown)
+	environment.ambient_light_energy = lerpf(0.5, 1.0, _dawn_shown) + flicker * 1.5
+
+	# Fog: a little haze in any storm, a thick wall when the fog rolls in.
+	environment.fog_density = 0.006 + _storm_shown * 0.008 + _fog_shown * 0.075
+	environment.fog_light_color = NIGHT_FOG.lerp(DAWN_FOG, _dawn_shown).lerp(Color(0.5, 0.55, 0.65), flicker * 0.5)
+
+	# Rain follows the camera so it's always around you.
+	var camera := get_viewport().get_camera_3d()
+	var sheltered := false
+	if camera != null:
+		rain.global_position = camera.global_position + Vector3(wind.x, 10.0, wind.z) * Vector3(-0.4, 1.0, -0.4)
+		sheltered = Layout.is_sheltered(camera.global_position)
+	var rain_amount := clampf(_storm_shown * 1.2 - _dawn_shown, 0.0, 1.0)
+	rain.amount_ratio = 0.0 if sheltered else rain_amount
+	rain.emitting = rain.amount_ratio > 0.02
+	rain_material.gravity = Vector3(wind.x * 0.8, -40.0, wind.z * 0.8)
+
+	# Sounds: muffled indoors.
+	var muffle := -10.0 if sheltered else 0.0
+	var wind_strength := clampf(_storm_shown * 0.8 + wind.length() / 25.0, 0.0, 1.0) * (1.0 - _dawn_shown * 0.8)
+	wind_sound.volume_db = linear_to_db(maxf(wind_strength, 0.001)) - 4.0 + muffle
+	wind_sound.pitch_scale = 0.8 + wind_strength * 0.5
+	rain_sound.volume_db = linear_to_db(maxf(rain_amount, 0.001)) - 6.0 + muffle

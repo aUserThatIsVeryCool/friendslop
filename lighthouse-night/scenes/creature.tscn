@@ -1,0 +1,101 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scripts/creature.gd" id="1_creature"]
+
+[sub_resource type="CapsuleShape3D" id="body_shape"]
+radius = 0.4
+height = 1.1
+
+[sub_resource type="StandardMaterial3D" id="skin_material"]
+albedo_color = Color(0.12, 0.32, 0.3, 1)
+metallic_specular = 0.9
+roughness = 0.15
+emission_enabled = true
+emission = Color(0.1, 0.5, 0.38, 1)
+emission_energy_multiplier = 0.6
+rim_enabled = true
+rim = 0.6
+
+[sub_resource type="SphereMesh" id="body_mesh"]
+material = SubResource("skin_material")
+radius = 0.42
+height = 0.7
+
+[sub_resource type="SphereMesh" id="head_mesh"]
+material = SubResource("skin_material")
+radius = 0.3
+height = 0.5
+
+[sub_resource type="CylinderMesh" id="claw_mesh"]
+material = SubResource("skin_material")
+top_radius = 0.02
+bottom_radius = 0.09
+height = 0.5
+
+[sub_resource type="SphereMesh" id="eye_mesh"]
+radius = 0.09
+height = 0.18
+
+[sub_resource type="StandardMaterial3D" id="fin_material"]
+albedo_color = Color(0.45, 0.2, 0.3, 1)
+roughness = 0.4
+
+[sub_resource type="PrismMesh" id="fin_mesh"]
+material = SubResource("fin_material")
+size = Vector3(0.05, 0.3, 0.45)
+
+[sub_resource type="SceneReplicationConfig" id="sync_config"]
+properties/0/path = NodePath(".:sync_pos")
+properties/0/spawn = true
+properties/0/replication_mode = 1
+properties/1/path = NodePath(".:sync_yaw")
+properties/1/spawn = true
+properties/1/replication_mode = 1
+properties/2/path = NodePath(".:state")
+properties/2/spawn = true
+properties/2/replication_mode = 2
+
+[node name="Brineling" type="CharacterBody3D"]
+collision_layer = 8
+collision_mask = 0
+script = ExtResource("1_creature")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.45, 0)
+shape = SubResource("body_shape")
+
+[node name="Model" type="Node3D" parent="."]
+
+[node name="Body" type="MeshInstance3D" parent="Model"]
+position = Vector3(0, 0.35, 0)
+mesh = SubResource("body_mesh")
+
+[node name="Head" type="MeshInstance3D" parent="Model"]
+position = Vector3(0, 0.72, -0.18)
+mesh = SubResource("head_mesh")
+
+[node name="EyeL" type="MeshInstance3D" parent="Model"]
+position = Vector3(-0.13, 0.8, -0.43)
+mesh = SubResource("eye_mesh")
+
+[node name="EyeR" type="MeshInstance3D" parent="Model"]
+position = Vector3(0.13, 0.8, -0.43)
+mesh = SubResource("eye_mesh")
+
+[node name="ClawL" type="MeshInstance3D" parent="Model"]
+position = Vector3(-0.42, 0.45, -0.3)
+rotation_degrees = Vector3(-60, 0, 20)
+mesh = SubResource("claw_mesh")
+
+[node name="ClawR" type="MeshInstance3D" parent="Model"]
+position = Vector3(0.42, 0.45, -0.3)
+rotation_degrees = Vector3(-60, 0, -20)
+mesh = SubResource("claw_mesh")
+
+[node name="Fin" type="MeshInstance3D" parent="Model"]
+position = Vector3(0, 0.85, 0.05)
+mesh = SubResource("fin_mesh")
+
+[node name="Sync" type="MultiplayerSynchronizer" parent="."]
+replication_interval = 0.05
+replication_config = SubResource("sync_config")

@@ -1,0 +1,301 @@
+class_name Prop
+extends RigidBody3D
+## Something you can pick up: oil for the lamp or salvage worth money.
+##
+## The host runs the real physics (including floating and the sea current).
+## Everyone else sees a smoothed copy and sends requests ("I grab this") to the host.
+
+## How hard one keeper can pull, in newtons. ~450 N lifts about 40 kg.
+const HOLD_FORCE_PER_KEEPER := 450.0
+const HOLD_STIFFNESS := 110.0
+const HOLD_DAMPING := 19.0
+const MAX_HOLD_ACCEL := 120.0
+const BUOYANCY := 1.8
+const WATER_DRAG := 1.6
+const CURRENT_ACCEL := 2.5
+const WIND_FACTOR := 0.2
+
+var kind := ""
+var display_name := ""
+var fuel := 0.0
+var value := 0
+## Rough size of the item (used for how far in front of you it floats).
+var radius := 0.5
+
+# Replicated from the host. Only sent when they change, so props lying still cost no bandwidth.
+var sync_pos := Vector3.ZERO
+var sync_rot := Quaternion.IDENTITY
+var holder_count := 0
+
+var _holders: Array[int] = []  # host only: peer ids of everyone holding this
+var _last_target := Vector3.ZERO
+var _last_target_valid := false
+var _last_velocity := Vector3.ZERO
+var _sound_cooldown := 0.0
+var _was_in_water := false
+var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+
+
+## Builds the item's looks and collision from the item list (see items.gd).
+func setup(p_kind: String) -> void:
+	kind = p_kind
+	var def := Items.get_def(kind)
+	display_name = def["name"]
+	mass = def["mass"]
+	value = def["value"]
+	fuel = def["fuel"]
+	radius = 0.2
+	for part: Dictionary in def["parts"]:
+		_add_part(part)
+
+
+func _ready() -> void:
+	add_to_group("props")
+	if not multiplayer.is_server():
+		# Clients don't simulate: they just follow what the host says.
+		freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+		freeze = true
+	position = sync_pos
+	quaternion = sync_rot
+
+
+func _physics_process(delta: float) -> void:
+	if multiplayer.is_server():
+		_sound_cooldown -= delta
+		if not _holders.is_empty():
+			_apply_hold_forces(delta)
+		_apply_sea_and_wind(delta)
+		_check_impacts()
+		sync_pos = position
+		sync_rot = quaternion
+	else:
+		var t := 1.0 - exp(-25.0 * delta)
+		position = position.lerp(sync_pos, t)
+		quaternion = quaternion.slerp(sync_rot.normalized(), t)
+
+
+func keepers_needed() -> int:
+	return maxi(1, ceili(mass * _gravity * 1.15 / HOLD_FORCE_PER_KEEPER))
+
+
+func is_held_by(peer_id: int) -> bool:
+	return peer_id in _holders
+
+
+# --- Requests from players (always run on the host) -----------------------------------
+
+@rpc("any_peer", "call_local", "reliable")
+func request_grab() -> void:
+	if not multiplayer.is_server():
+		return
+	var id := Network.sender_id()
+	var player := _get_player(id)
+	if player == null or id in _holders:
+		return
+	if player.get_eye_position().distance_to(global_position) > radius + 4.0:
+		player.server_dropped_item.rpc_id(id)
+		return
+	_holders.append(id)
+	holder_count = _holders.size()
+	_last_target_valid = false
+	add_collision_exception_with(player)
+	sleeping = false
+
+
+@rpc("any_peer", "call_local", "reliable")
+func request_release() -> void:
+	if multiplayer.is_server():
+		_release(Network.sender_id(), false)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func request_throw() -> void:
+	if not multiplayer.is_server():
+		return
+	var id := Network.sender_id()
+	if id not in _holders:
+		return
+	var player := _get_player(id)
+	_release(id, false)
+	if player == null:
+		return
+	var direction := (player.get_look_direction() + Vector3.UP * 0.15).normalized()
+	var speed := minf(14.0, 300.0 / mass)
+	apply_central_impulse(direction * speed * mass)
+
+
+## Walking into a prop nudges it.
+@rpc("any_peer", "call_local", "unreliable")
+func request_push(impulse: Vector3) -> void:
+	if multiplayer.is_server() and Network.sender_id() not in _holders:
+		apply_central_impulse(impulse.limit_length(8.0))
+
+
+## Mouse wheel while holding: spin the item.
+@rpc("any_peer", "call_local", "reliable")
+func request_rotate(direction: int) -> void:
+	if multiplayer.is_server() and Network.sender_id() in _holders:
+		angular_velocity.y += clampi(direction, -1, 1) * 1.6
+
+
+## Host only: let go for a player (they disconnected, walked away, or the item got used up).
+func force_release(id: int) -> void:
+	_release(id, true)
+
+
+func release_everyone() -> void:
+	for id in _holders.duplicate():
+		_release(id, true)
+
+
+## Host only: move the prop (used when something drifts too far away).
+func teleport(pos: Vector3) -> void:
+	global_position = pos
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
+
+
+func _release(id: int, tell_player: bool) -> void:
+	if id not in _holders:
+		return
+	_holders.erase(id)
+	holder_count = _holders.size()
+	_last_target_valid = false
+	var player := _get_player(id)
+	if player != null:
+		remove_collision_exception_with(player)
+		if tell_player:
+			player.server_dropped_item.rpc_id(id)
+
+
+# --- Host-side physics -------------------------------------------------------------------------
+
+func _apply_hold_forces(delta: float) -> void:
+	var target := Vector3.ZERO
+	var count := 0
+	for id in _holders.duplicate():
+		var player := _get_player(id)
+		if player == null:
+			_release(id, false)
+			continue
+		var point := player.get_hold_point(radius)
+		if point.distance_to(global_position) > radius + 3.0:
+			_release(id, true)  # stuck or left behind: let go
+			continue
+		target += point
+		count += 1
+	if count == 0:
+		return
+	target /= count
+	# How fast the hold point itself moves, so the item keeps up when you walk.
+	var target_velocity := Vector3.ZERO
+	if _last_target_valid:
+		target_velocity = ((target - _last_target) / delta).limit_length(15.0)
+	_last_target = target
+	_last_target_valid = true
+	# A spring toward the hold point plus cancelling gravity, capped by how many keepers hold it.
+	var accel := (target - global_position) * HOLD_STIFFNESS + (target_velocity - linear_velocity) * HOLD_DAMPING
+	var force := (accel + Vector3.UP * _gravity) * mass
+	force = force.limit_length(minf(HOLD_FORCE_PER_KEEPER * count, mass * MAX_HOLD_ACCEL))
+	apply_central_force(force)
+	angular_velocity = angular_velocity.lerp(Vector3.ZERO, 1.0 - exp(-5.0 * delta))
+	sleeping = false
+
+
+## Floating, the sea current (it carries things into the cove) and the wind.
+func _apply_sea_and_wind(delta: float) -> void:
+	var water_y := Ocean.height(global_position.x, global_position.z)
+	var depth := water_y - (global_position.y - radius * 0.5)
+	var submerged := clampf(depth / maxf(radius, 0.2), 0.0, 1.0)
+	if submerged > 0.0:
+		apply_central_force(Vector3.UP * mass * _gravity * BUOYANCY * submerged)
+		linear_velocity = linear_velocity * (1.0 - minf(WATER_DRAG * delta * submerged, 0.5))
+		angular_velocity = angular_velocity * (1.0 - minf(2.0 * delta * submerged, 0.5))
+		if _holders.is_empty():
+			apply_central_force(Layout.current_direction(global_position) * CURRENT_ACCEL * mass * submerged)
+		sleeping = false
+	var in_water := submerged > 0.3
+	if in_water and not _was_in_water and linear_velocity.y < -2.0 and _sound_cooldown <= 0.0:
+		_sound_cooldown = 0.5
+		_play_fx.rpc("splash")
+	_was_in_water = in_water
+
+	var game := _game()
+	if game != null and _holders.is_empty() and submerged == 0.0 and not Layout.is_sheltered(global_position):
+		var wind: Vector3 = game.wind_force()
+		if wind.length_squared() > 1.0:
+			apply_central_force(wind * mass * WIND_FACTOR)
+			sleeping = false
+
+
+func _check_impacts() -> void:
+	var change := (linear_velocity - _last_velocity).length()
+	_last_velocity = linear_velocity
+	if _holders.is_empty() and change > 5.0 and _sound_cooldown <= 0.0:
+		_sound_cooldown = 0.25
+		_play_fx.rpc("thud")
+
+
+@rpc("authority", "call_local", "unreliable")
+func _play_fx(sound: String) -> void:
+	Sfx.play_at(global_position, sound, randf_range(0.9, 1.1))
+
+
+# --- Looks ------------------------------------------------------------------------------------------
+
+func _add_part(part: Dictionary) -> void:
+	var size: Vector3 = part["size"]
+	var pos: Vector3 = part["pos"]
+	var rot: Vector3 = part.get("rot", Vector3.ZERO)
+	var xform := Transform3D(Basis.from_euler(rot * (PI / 180.0)), pos)
+	var mesh: PrimitiveMesh
+	var shape: Shape3D
+	var mesh_xform := xform
+	match part["shape"]:
+		"box":
+			mesh = BoxMesh.new()
+			mesh.size = size
+			shape = BoxShape3D.new()
+			shape.size = size
+		"cylinder":
+			var taper: float = part.get("taper", 1.0)
+			mesh = CylinderMesh.new()
+			mesh.bottom_radius = size.x * 0.5
+			mesh.top_radius = size.x * 0.5 * taper
+			mesh.height = size.y
+			shape = CylinderShape3D.new()
+			shape.radius = size.x * 0.5 * maxf(1.0, taper)
+			shape.height = size.y
+		"sphere":
+			mesh = SphereMesh.new()
+			mesh.radius = size.x * 0.5
+			mesh.height = size.y
+			mesh_xform = xform.scaled_local(Vector3(1, 1, size.z / size.x))
+			shape = SphereShape3D.new()
+			shape.radius = minf(size.x, minf(size.y, size.z)) * 0.5
+
+	var material := StandardMaterial3D.new()
+	material.albedo_color = part["color"]
+	material.roughness = 0.7
+	mesh.material = material
+
+	var mesh_instance := MeshInstance3D.new()
+	mesh_instance.mesh = mesh
+	mesh_instance.transform = mesh_xform
+	add_child(mesh_instance)
+
+	if part["solid"]:
+		var collision := CollisionShape3D.new()
+		collision.shape = shape
+		collision.transform = xform
+		add_child(collision)
+	radius = maxf(radius, pos.length() + size.length() * 0.5 * 0.8)
+
+
+func _game() -> Node:
+	return get_tree().get_first_node_in_group("game")
+
+
+func _get_player(id: int) -> Player:
+	var game := _game()
+	return game.get_player(id) if game != null else null
