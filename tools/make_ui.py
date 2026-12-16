@@ -1,6 +1,6 @@
 """Generates the user interface: ui/theme.tres, scenes/hud.tscn and scenes/main.tscn.
 
-Run from the lighthouse-night folder:  python3 tools/make_ui.py
+Run from the project folder (where project.godot is):  python3 tools/make_ui.py
 (Edit this file, not the generated files, then run it again. The scripts that drive
 these scenes are scripts/hud.gd, scripts/main.gd and scripts/settings_panel.gd.)
 

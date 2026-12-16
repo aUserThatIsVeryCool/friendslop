@@ -1,6 +1,6 @@
 """Generates CREDITS.md and scripts/credits.gd (the in-game credits screen) from one list.
 
-Run from the lighthouse-night folder:  python3 tools/make_credits.py
+Run from the project folder (where project.godot is):  python3 tools/make_credits.py
 Add new assets to SECTIONS below, then run it again.
 """
 

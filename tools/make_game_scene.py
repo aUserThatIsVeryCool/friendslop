@@ -1,6 +1,6 @@
 """Generates scenes/game.tscn: the island, the tower, the weather and the night.
 
-Run from the lighthouse-night folder:  python3 tools/make_game_scene.py scenes/game.tscn
+Run from the project folder (where project.godot is):  python3 tools/make_game_scene.py scenes/game.tscn
 (The scene is generated so the layout stays in one readable place. Edit this file,
 not game.tscn, then run it again.)
 """
