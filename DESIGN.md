@@ -38,13 +38,13 @@ plus enough unlocks to make you want "one more night". Lighthouse Night gets its
 | Station | Where | What you do | Why it's fun |
 |---|---|---|---|
 | **The Lamp** | Top of the tower | Pour in oil, repair cracked glass (*planned:* clean salt off the lens) | Everyone's lives depend on it |
-| **Oil runs** | Storage and the cove | Carry heavy oil cans up the ladders | Ladders + full hands + monsters = chaos |
+| **Oil runs** | Storage and the cove | Carry heavy oil cans up three flights of spiral stairs | Stairs + full hands + monsters = chaos |
 | **Fog horn** | Watch room | Sound the horn when fog hides the light | Pure timing and teamwork ("NOW! BLOW IT NOW!") |
 | **Salvage** | The cove and the sea | Fish crates out of the water for money | Greedy players get knocked in by eels |
 | **Defense** | Everywhere | Shove creatures off the rocks and the tower | Slapstick combat |
 | **Radio** *(planned)* | Watch room | Ships call in. Answer them for bonus pay or warnings | One player has to talk while everyone else panics |
 | **Generator** ✅ | Ground floor | When it breaks the lens stops turning: hold E to repair it | Someone always gets stuck downstairs |
-| **Fire fighting** ✅ | Anywhere | Lightning starts fires: fill a bucket at the rain barrel or in the sea | Bucket chains up the ladders |
+| **Fire fighting** ✅ | Anywhere | Lightning starts fires: fill a bucket at the rain barrel or in the sea | Bucket chains up the stairs |
 | **Rowboat** ✅ | Jetty | Row out to supply buoys and wrecks, haul the cargo home | Splits the crew: high risk, high reward |
 
 ---

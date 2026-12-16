@@ -10,11 +10,11 @@ extends CharacterBody3D
 ## Voice chat: your microphone (voice.gd) sends short packets through your keeper; everyone
 ## else hears them from your keeper's position: louder up close, muffled through walls.
 
-enum Anim { IDLE, WALK, RUN, JUMP, FALL, CLIMB, SWIM }
+enum Anim { IDLE, WALK, RUN, JUMP, FALL, SWIM }
 
 const ANIM_STATES := {
 	Anim.IDLE: "idle", Anim.WALK: "walk", Anim.RUN: "run", Anim.JUMP: "jump",
-	Anim.FALL: "fall", Anim.CLIMB: "walk", Anim.SWIM: "fall",
+	Anim.FALL: "fall", Anim.SWIM: "fall",
 }
 const HAT_MODEL := "res://assets/models/fishermans_hat/fishermans_hat_1k.gltf"
 const LANTERN_MODEL := "res://assets/models/wooden_lantern_01/wooden_lantern_01_1k.gltf"
@@ -22,9 +22,10 @@ const THIRD_PERSON_OFFSET := Vector3(0.55, 0.35, 3.3)
 const RAGDOLL_TIME := 1.1
 
 const WALK_SPEED := 4.5
+const STEP_LENGTH := 0.8  # meters per footstep, for the head bob
+const SPRINT_FOV_BOOST := 7.0
 const SPRINT_SPEED := 7.0
 const SWIM_SPEED := 2.4
-const CLIMB_SPEED := 3.0
 const CARRY_SPEED_FACTOR := 0.8
 const JUMP_VELOCITY := 5.0
 const MOUSE_SENSITIVITY := 0.0025
@@ -51,7 +52,6 @@ var wind_resistance := 0.0
 var sync_pos := Vector3.ZERO
 var sync_yaw := 0.0
 var sync_pitch := 0.0
-var sync_climbing := false
 var sync_anim := Anim.IDLE
 
 ## First or third person view (V). Remembered while the game runs.
@@ -65,10 +65,18 @@ var _shove_cooldown := 0.0
 var _yell_cooldown := 0.0
 var _interact_cooldown := 0.0
 var _push_cooldown := 0.0
-var _ladder_cooldown := 0.0
 var _ragdoll_left := 0.0
 var _was_on_floor := true
 var _fall_speed := 0.0
+## Camera life (first person): see _view_motion().
+static var _trauma := 0.0
+var _bob_phase := 0.0
+var _bob_weight := 0.0
+var _land_dip := 0.0
+var _roll := 0.0
+var _strafe := 0.0
+var _sprint_view := false
+var _base_fov := 80.0
 var _shown_anim := -1
 var _last_yaw := 0.0
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
@@ -94,7 +102,6 @@ var _occlusion_timer := 0.0
 @onready var name_label: Label3D = $NameLabel
 @onready var voice: AudioStreamPlayer3D = $Voice
 @onready var footsteps: AudioStreamPlayer3D = $Footsteps
-@onready var ladder_sensor: Area3D = $LadderSensor
 
 
 func _enter_tree() -> void:
@@ -121,13 +128,13 @@ func _ready() -> void:
 
 	if is_local():
 		camera.current = true
+		_base_fov = camera.fov
 		ray.add_exception(self)
 		name_label.hide()
 		_apply_view()
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	else:
 		ray.enabled = false
-		ladder_sensor.monitoring = false
 
 
 ## A fisherman's hat on the head and a lantern in the right hand.
@@ -194,10 +201,6 @@ func get_look_direction() -> Vector3:
 
 
 func get_hold_point(item_radius: float) -> Vector3:
-	var climbing := sync_climbing
-	if climbing:
-		# Carry things over your head on ladders, so they fit through the hatch.
-		return get_eye_position() + Vector3.UP * (0.5 + item_radius)
 	return get_eye_position() + get_look_direction() * (0.9 + item_radius) + Vector3.DOWN * 0.3
 
 
@@ -276,12 +279,59 @@ func _process(delta: float) -> void:
 				stick *= stick.length()  # gentle near the middle, fast at the edge
 				var speed := PAD_LOOK_SPEED * Settings.pad_look_speed * delta
 				_look(stick.x * speed, stick.y * speed)
+		_view_motion(delta)
 		if third_person:
 			_place_third_person_camera()
 	else:
 		_update_voice(delta)
 	var speaking := is_speaking()
 	name_label.outline_modulate = Color(0.15, 0.55, 0.25) if speaking else Color(0, 0, 0)
+	_fade_name_label()
+
+
+## Name tags fade out up close (where they would fill the screen) and far away.
+func _fade_name_label() -> void:
+	var viewer := get_viewport().get_camera_3d()
+	if viewer == null or not name_label.visible:
+		return
+	var distance := viewer.global_position.distance_to(name_label.global_position)
+	var alpha := clampf((distance - 1.5) / 2.0, 0.0, 1.0) * clampf((40.0 - distance) / 15.0, 0.0, 1.0)
+	name_label.modulate.a = alpha
+	name_label.outline_modulate.a = alpha
+
+
+## Shakes the camera a little (thunder, explosions). 0 = nothing, 1 = a lot. Fades by itself.
+static func add_shake(amount: float) -> void:
+	_trauma = minf(_trauma + amount, 1.0)
+
+
+## Makes the first-person view feel like a body: it bobs with your steps, dips when you land,
+## widens a little when you sprint, leans into strafing, and shakes in storm gusts and thunder.
+## Only the camera moves: aiming still follows the head. Off with the "Camera motion" setting.
+func _view_motion(delta: float) -> void:
+	var motion := 1.0 if Settings.camera_motion else 0.0
+	_trauma = maxf(_trauma - delta * 1.2, 0.0)
+	var on_ground := is_on_floor() and not in_boat()
+	var speed := Vector2(velocity.x, velocity.z).length() if on_ground else 0.0
+	_bob_phase = fmod(_bob_phase + delta * speed * PI / STEP_LENGTH, TAU)
+	_bob_weight = move_toward(_bob_weight, clampf(speed / WALK_SPEED, 0.0, 1.4) * motion, delta * 4.0)
+	_land_dip = lerpf(_land_dip, 0.0, 1.0 - exp(-7.0 * delta))
+	_roll = lerpf(_roll, -_strafe * 0.018 * motion, 1.0 - exp(-6.0 * delta))
+	var t := Time.get_ticks_msec() / 1000.0
+	# Gusts outside, and the thunder and explosions from add_shake().
+	var gust := 0.0
+	if _game != null and not Layout.is_sheltered(head.global_position) and not in_boat():
+		gust = clampf(_game.wind_force().length() / 20.0, 0.0, 1.0) * 0.006
+	var jolt := _trauma * _trauma * 0.045
+	var shake := Vector2(sin(t * 5.1) + 0.5 * sin(t * 13.7 + 1.1), sin(t * 4.3 + 0.6) + 0.5 * sin(t * 11.9 + 2.3)) * gust
+	shake += Vector2(sin(t * 31.0) + 0.6 * sin(t * 47.0 + 0.4), sin(t * 37.0 + 1.7) + 0.6 * sin(t * 53.0 + 2.9)) * jolt
+	shake *= motion
+	camera.rotation = Vector3(shake.x, shake.y, _roll)
+	var target_fov := _base_fov + (SPRINT_FOV_BOOST * motion if _sprint_view else 0.0)
+	camera.fov = lerpf(camera.fov, target_fov, 1.0 - exp(-6.0 * delta))
+	if not third_person:
+		var bob := Vector3(cos(_bob_phase) * 0.022, -absf(sin(_bob_phase)) * 0.045, 0.0) * _bob_weight
+		camera.position = bob + Vector3.DOWN * _land_dip * motion
 
 
 ## Behind the shoulder, pulled closer when a wall is in the way.
@@ -314,7 +364,6 @@ func _physics_process(delta: float) -> void:
 	_yell_cooldown -= delta
 	_interact_cooldown -= delta
 	_push_cooldown -= delta
-	_ladder_cooldown -= delta
 	if held_prop != null and not is_instance_valid(held_prop):
 		held_prop = null
 
@@ -335,10 +384,8 @@ func _physics_process(delta: float) -> void:
 		sprinting = Input.is_action_pressed("sprint")
 		jump = Input.is_action_just_pressed("jump")
 
-	var ladder := _current_ladder()
 	var water_y := Ocean.surface(global_position)
 	var swimming := global_position.y < water_y - 0.9
-	var climbing := ladder != null and (input_dir.y != 0.0 or not is_on_floor())
 
 	var speed := SPRINT_SPEED if sprinting else WALK_SPEED
 	if swimming:
@@ -349,12 +396,7 @@ func _physics_process(delta: float) -> void:
 		speed *= CARRY_SPEED_FACTOR
 	var wish := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized() * speed
 
-	if climbing:
-		_climb(ladder, input_dir)
-		if jump:
-			velocity = -transform.basis.z * -3.0 + Vector3.UP * 2.0
-			_ladder_cooldown = 0.5
-	elif swimming:
+	if swimming:
 		# Float at the surface. You can only climb out where the ground slopes up (the cove).
 		# The sea current helps carry you around the island toward the cove.
 		velocity.y = lerpf(velocity.y, (water_y - 1.1 - global_position.y) * 3.0, 1.0 - exp(-4.0 * delta))
@@ -374,7 +416,7 @@ func _physics_process(delta: float) -> void:
 		_steer(wish, accel, delta)
 
 	# Storm wind pushes you around outside (only a little when you're down in the water).
-	if _game != null and not Layout.is_sheltered(global_position) and not climbing:
+	if _game != null and not Layout.is_sheltered(global_position):
 		var wind_factor := 0.15 if swimming else 1.0
 		velocity += _game.wind_force() * (1.0 - wind_resistance) * wind_factor * delta
 
@@ -382,6 +424,10 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if is_on_floor() and not _was_on_floor and _fall_speed < -4.0:
 		_squash(0.75)  # landing thump
+	if is_on_floor() and not _was_on_floor and _fall_speed < -2.5:
+		_land_dip = clampf(-_fall_speed * 0.012, 0.0, 0.16)
+	_strafe = input_dir.x
+	_sprint_view = sprinting and input_dir.length() > 0.1 and is_on_floor() and held_prop == null
 	_was_on_floor = is_on_floor()
 
 	if wish.length_squared() > 0.1:
@@ -393,8 +439,7 @@ func _physics_process(delta: float) -> void:
 	sync_pos = global_position
 	sync_yaw = rotation.y
 	sync_pitch = head.rotation.x
-	sync_climbing = climbing
-	sync_anim = _pick_anim(climbing, swimming)
+	sync_anim = _pick_anim(swimming)
 	_update_hint()
 
 
@@ -426,7 +471,6 @@ func _ride_boat(delta: float) -> void:
 	sync_pos = global_position
 	sync_yaw = rotation.y
 	sync_pitch = head.rotation.x
-	sync_climbing = false
 	sync_anim = Anim.IDLE
 	_update_hint()
 
@@ -454,9 +498,7 @@ func _hold_to_repair(delta: float) -> void:
 		_game.request_interact.rpc_id(1, "generator")
 
 
-func _pick_anim(climbing: bool, swimming: bool) -> Anim:
-	if climbing:
-		return Anim.CLIMB if absf(velocity.y) > 0.2 else Anim.IDLE
+func _pick_anim(swimming: bool) -> Anim:
 	if swimming:
 		return Anim.SWIM
 	if not is_on_floor():
@@ -487,31 +529,6 @@ func _steer(wish: Vector3, accel: float, delta: float) -> void:
 	var weight := 1.0 - exp(-accel * delta)
 	velocity.x = lerpf(velocity.x, wish.x, weight)
 	velocity.z = lerpf(velocity.z, wish.z, weight)
-
-
-func _current_ladder() -> Area3D:
-	if _ladder_cooldown > 0.0:
-		return null
-	for area in ladder_sensor.get_overlapping_areas():
-		if area.is_in_group("ladders"):
-			return area
-	return null
-
-
-## W climbs up, S climbs down, nothing = hang on. At the top you step off toward the floor.
-func _climb(ladder: Area3D, input_dir: Vector2) -> void:
-	velocity.y = -input_dir.y * CLIMB_SPEED
-	var exit_point: Vector3 = ladder.get_meta("exit_point")
-	var to_exit := exit_point - global_position
-	to_exit.y = 0.0
-	if global_position.y > exit_point.y + 0.05 and input_dir.y < 0.0:
-		velocity.x = to_exit.normalized().x * 2.5
-		velocity.z = to_exit.normalized().z * 2.5
-	else:
-		# Stay centered on the ladder so you fit through the hatch.
-		var to_center := ladder.global_position - global_position
-		velocity.x = clampf(to_center.x * 4.0, -2.0, 2.0)
-		velocity.z = clampf(to_center.z * 4.0, -2.0, 2.0)
 
 
 func _push_props() -> void:
@@ -830,6 +847,4 @@ func _hint_text() -> String:
 		text = "{shove} Shove %s" % target.player_name
 	elif target != null and target.has_method("request_hit") and close:
 		text = "{shove} Whack it!"
-	if text.is_empty() and _current_ladder() != null:
-		text = "{climb} Climb the ladder"
 	return text

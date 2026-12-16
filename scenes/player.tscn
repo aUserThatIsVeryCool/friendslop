@@ -1,4 +1,4 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/player.gd" id="1_player"]
 [ext_resource type="PackedScene" path="res://assets/characters/godot_plush/godot_plush_skin.tscn" id="2_skin"]
@@ -6,10 +6,6 @@
 [sub_resource type="CapsuleShape3D" id="body_shape"]
 radius = 0.4
 height = 1.7
-
-[sub_resource type="CylinderShape3D" id="ladder_sensor_shape"]
-height = 1.6
-radius = 0.25
 
 [sub_resource type="SceneReplicationConfig" id="sync_config"]
 properties/0/path = NodePath(".:sync_pos")
@@ -21,12 +17,9 @@ properties/1/replication_mode = 1
 properties/2/path = NodePath(".:sync_pitch")
 properties/2/spawn = true
 properties/2/replication_mode = 1
-properties/3/path = NodePath(".:sync_climbing")
+properties/3/path = NodePath(".:sync_anim")
 properties/3/spawn = true
 properties/3/replication_mode = 2
-properties/4/path = NodePath(".:sync_anim")
-properties/4/spawn = true
-properties/4/replication_mode = 2
 
 [node name="Player" type="CharacterBody3D"]
 collision_layer = 2
@@ -56,10 +49,10 @@ collision_mask = 15
 
 [node name="NameLabel" type="Label3D" parent="."]
 position = Vector3(0, 2.05, 0)
-pixel_size = 0.004
+pixel_size = 0.0035
 billboard = 1
-font_size = 48
-outline_size = 14
+font_size = 40
+outline_size = 12
 text = "Keeper"
 
 [node name="Voice" type="AudioStreamPlayer3D" parent="."]
@@ -70,15 +63,6 @@ max_distance = 45.0
 position = Vector3(0, 0.1, 0)
 volume_db = -6.0
 max_distance = 20.0
-
-[node name="LadderSensor" type="Area3D" parent="."]
-collision_layer = 0
-collision_mask = 16
-monitorable = false
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="LadderSensor"]
-position = Vector3(0, 0.8, 0)
-shape = SubResource("ladder_sensor_shape")
 
 [node name="Sync" type="MultiplayerSynchronizer" parent="."]
 replication_interval = 0.033

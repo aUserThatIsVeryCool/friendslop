@@ -3,7 +3,7 @@ extends Node3D
 ## Things that go wrong at the lighthouse:
 ##  - The GENERATOR breaks down: the lens stops turning, so the beams point one way only.
 ##    Hold [E] at the generator on the ground floor to fix it (faster with two keepers).
-##  - LIGHTNING starts FIRES on the gallery, in the keepers' room or on the jetty. Fires grow,
+##  - LIGHTNING starts FIRES on the gallery, in the keepers' room, the watch room or on the jetty. Fires grow,
 ##    spread, burn salvage, blow up oil cans and burn keepers who walk into them. Fill a bucket
 ##    (dip it in the sea or use the rain barrel by the door) and press [E] near the fire.
 ##    Rain slowly puts out fires outside.
@@ -208,11 +208,11 @@ func _run_fires(delta: float) -> void:
 		if not Layout.is_sheltered(pos + Vector3.UP * 0.3):
 			growth -= game.storm * 0.05  # rain
 		fire.w = clampf(fire.w + growth * delta, 0.0, 1.0)
-		var flooded := flood > 0.2 and pos.y < Layout.GROUND_Y + 1.0 and Layout.flat_distance(pos) < Layout.TOWER_RADIUS_BOTTOM
+		var flooded := flood > 0.2 and pos.y < Layout.GROUND_Y + 1.0 and Layout.flat_distance(pos) < Layout.inner_radius(Layout.GROUND_Y)
 		if fire.w <= 0.02 or flooded:
 			continue
 		# Fire on the gallery cracks the hot glass.
-		if pos.y > Layout.TOWER_TOP_Y - 0.5 and Layout.flat_distance(pos) < 3.8:
+		if pos.y > Layout.TOWER_TOP_Y - 0.5 and Layout.flat_distance(pos) < Layout.GLASS_RADIUS + 0.9:
 			game.damage_glass(0.35 * fire.w * delta)
 		_burn_keepers(pos, fire.w)
 		_burn_props(pos, fire.w, delta)
@@ -276,7 +276,7 @@ func explode(prop: Prop) -> void:
 	for other: Prop in get_tree().get_nodes_in_group("props"):
 		if other != prop and other.global_position.distance_to(pos) < 4.0 * power and other.boat_slot < 0:
 			other.apply_central_impulse((other.global_position - pos).normalized() * 6.0 * other.mass)
-	if pos.y > Layout.TOWER_TOP_Y - 0.5 and Layout.flat_distance(pos) < 3.8:
+	if pos.y > Layout.TOWER_TOP_Y - 0.5 and Layout.flat_distance(pos) < Layout.GLASS_RADIUS + 1.3:
 		game.damage_glass(6.0)
 	if _valid_floor(pos) != Vector3.INF:
 		add_fire(_valid_floor(pos), 0.6)
@@ -285,16 +285,21 @@ func explode(prop: Prop) -> void:
 func _random_fire_spot() -> Vector3:
 	var roll := randf()
 	if roll < 0.5:  # the gallery
-		var a := randf() * TAU
-		return Vector3(sin(a) * 3.3, Layout.TOWER_TOP_Y, cos(a) * 3.3)
-	if roll < 0.8:  # the keepers' room on the middle floor
-		return [Vector3(1.0, 7.0, -1.0), Vector3(1.5, 7.0, 0.5), Vector3(-0.3, 7.0, 1.9), Vector3(0.4, 7.0, -1.8)].pick_random()
+		return Layout.polar(randf() * 360.0, (Layout.GLASS_RADIUS + Layout.GALLERY_RADIUS) * 0.5, Layout.TOWER_TOP_Y)
+	if roll < 0.8:  # the keepers' room or the watch room
+		var floor_y: float = Layout.MIDDLE_FLOOR_Y if randf() < 0.5 else Layout.UPPER_FLOOR_Y
+		for attempt in 20:
+			var spot := Layout.polar(randf() * 360.0, randf_range(0.8, 3.4), floor_y)
+			if Layout.is_open_floor(spot, floor_y):
+				return spot
 	return Vector3(Layout.JETTY_CENTER.x, Layout.JETTY_Y, randf_range(13.5, 18.5))
 
 
 func _place_name(pos: Vector3) -> String:
 	if pos.y > Layout.TOWER_TOP_Y - 0.5:
 		return "on the gallery"
+	if pos.y > Layout.UPPER_FLOOR_Y - 1.5:
+		return "in the watch room"
 	if pos.y > 5.0:
 		return "in the keepers' room"
 	if Layout.on_jetty(pos):
@@ -314,15 +319,16 @@ func _valid_floor(pos: Vector3) -> Vector3:
 	if pos.y > Layout.TOWER_TOP_Y - 1.0:
 		if r < Layout.GLASS_RADIUS + 0.3:
 			return Vector3.INF
-		var flat := Vector2(pos.x, pos.z).normalized() * clampf(r, 2.8, 3.8)
+		var flat := Vector2(pos.x, pos.z).normalized() * clampf(r, Layout.GLASS_RADIUS + 0.3, Layout.GALLERY_RADIUS - 0.3)
 		return Vector3(flat.x, Layout.TOWER_TOP_Y, flat.y)
-	if pos.y > 5.0:
-		if r > 2.5 or Vector2(pos.x + 2.2, pos.z).length() < 0.9:  # walls, and the ladder hatch
-			return Vector3.INF
-		return Vector3(pos.x, 7.0, pos.z)
+	for floor_y: float in [Layout.UPPER_FLOOR_Y, Layout.MIDDLE_FLOOR_Y]:
+		if pos.y > floor_y - 2.0:
+			if not Layout.is_open_floor(pos, floor_y):  # walls, stairs and the stairwell
+				return Vector3.INF
+			return Vector3(pos.x, floor_y, pos.z)
 	if Layout.on_jetty(pos + Vector3.UP * 0.2):
 		return Vector3(clampf(pos.x, 2.8, 4.0), Layout.JETTY_Y, clampf(pos.z, 12.8, 19.2))
-	if r < Layout.TOWER_RADIUS_BOTTOM - 0.4 and pos.y < Layout.GROUND_Y + 1.5:
+	if pos.y < Layout.GROUND_Y + 1.5 and Layout.is_open_floor(pos, Layout.GROUND_Y):
 		return Vector3(pos.x, Layout.GROUND_Y, pos.z)
 	return Vector3.INF
 
@@ -576,8 +582,8 @@ func _build_flood() -> void:
 	water.roughness = 0.05
 	water.metallic_specular = 0.9
 	var disc := CylinderMesh.new()
-	disc.top_radius = Layout.TOWER_RADIUS_BOTTOM - 0.28
-	disc.bottom_radius = Layout.TOWER_RADIUS_BOTTOM - 0.28
+	disc.top_radius = Layout.inner_radius(Layout.GROUND_Y) - 0.02
+	disc.bottom_radius = Layout.inner_radius(Layout.GROUND_Y) - 0.02
 	disc.height = 0.04
 	disc.radial_segments = 32
 	disc.material = water

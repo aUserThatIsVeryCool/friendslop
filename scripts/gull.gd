@@ -94,7 +94,7 @@ func _think(delta: float) -> void:
 	var pos := global_position
 	match state:
 		State.ARRIVE:
-			var goal := Vector3(0, 15.0, 0)
+			var goal := Vector3(0, Layout.TOWER_TOP_Y + 6.5, 0)
 			_fly_toward(goal, FLY_SPEED, delta)
 			if Layout.flat_distance(global_position) < 26.0:
 				state = State.HUNT
@@ -186,7 +186,7 @@ func _grab(prop: Prop) -> void:
 	prop.carrier = self
 	state = State.ESCAPE
 	_play_fx.rpc("gull")
-	Network.system_message("A seagull grabbed an oil can! Yell at it or whack it!")
+	Network.system_message("A seagull grabbed an oil can!")
 
 
 func _drop() -> void:

@@ -10,6 +10,11 @@ const DAWN_SKY_TOP := Color(0.25, 0.38, 0.6)
 const DAWN_SKY_HORIZON := Color(0.95, 0.6, 0.42)
 const NIGHT_FOG := Color(0.05, 0.07, 0.1)
 const DAWN_FOG := Color(0.62, 0.55, 0.55)
+## Wind, rain, surf and thunder play here: this bus muffles them while you are indoors.
+const WEATHER_BUS := &"Weather"
+const OPEN_CUTOFF := 18000.0  # Hz, outside
+const MUFFLED_CUTOFF := 750.0  # Hz, inside the tower
+const ROOM_WET := 0.16  # how much the stone tower echoes
 
 ## Targets set by the game; the visuals ease toward them.
 var storm := 0.0
@@ -27,6 +32,9 @@ var _creak: AudioStreamPlayer3D
 ## The harmless gulls circling at dawn: [model, radius, height, speed, angle].
 var _dawn_gulls: Array = []
 var _gull_call_timer := 2.0
+var _indoors := 0.0  # 0 = outside, 1 = inside the tower (eases between the two)
+var _muffle: AudioEffectLowPassFilter
+var _reverb: AudioEffectReverb
 
 @onready var environment: Environment = $WorldEnvironment.environment
 @onready var sky_material: ProceduralSkyMaterial = environment.sky.sky_material
@@ -48,12 +56,18 @@ func _ready() -> void:
 	# Surf crashing on the rocks, always there in the background.
 	_sea_sound = AudioStreamPlayer.new()
 	_sea_sound.stream = Sfx.get_loop("sea_loop")
-	_sea_sound.bus = Sfx.BUS
+	_sea_sound.bus = WEATHER_BUS
 	_sea_sound.volume_db = -60.0
 	add_child(_sea_sound)
 	_sea_sound.play()
-	wind_sound.bus = Sfx.BUS
-	rain_sound.bus = Sfx.BUS
+	wind_sound.bus = WEATHER_BUS
+	rain_sound.bus = WEATHER_BUS
+	var weather_bus := AudioServer.get_bus_index(WEATHER_BUS)
+	if weather_bus >= 0:
+		_muffle = AudioServer.get_bus_effect(weather_bus, 0) as AudioEffectLowPassFilter
+	var sfx_bus := AudioServer.get_bus_index(Sfx.BUS)
+	if sfx_bus >= 0 and AudioServer.get_bus_effect_count(sfx_bus) > 0:
+		_reverb = AudioServer.get_bus_effect(sfx_bus, 0) as AudioEffectReverb
 	_creak = AudioStreamPlayer3D.new()
 	_creak.bus = Sfx.BUS
 	_creak.max_distance = 16.0
@@ -78,7 +92,9 @@ func set_targets(p_storm: float, p_fog: float, p_dawn: float, p_wind: Vector3) -
 func lightning() -> void:
 	_flash = 1.0
 	var delay := randf_range(0.3, 1.2)
-	get_tree().create_timer(delay).timeout.connect(func() -> void: Sfx.play_ui("thunder", randf_range(-4.0, 0.0)))
+	get_tree().create_timer(delay).timeout.connect(func() -> void:
+		Sfx.play_ui("thunder", randf_range(-4.0, 0.0), WEATHER_BUS)
+		Player.add_shake(0.3))
 
 
 func _process(delta: float) -> void:
@@ -117,8 +133,10 @@ func _process(delta: float) -> void:
 	rain.emitting = rain.amount_ratio > 0.02
 	rain_material.gravity = Vector3(wind.x * 0.8, -40.0, wind.z * 0.8)
 
-	# Sounds: muffled indoors.
-	var muffle := -10.0 if sheltered else 0.0
+	# Sounds: muffled indoors (quieter and duller), and the tower echoes a little.
+	_indoors = move_toward(_indoors, 1.0 if sheltered else 0.0, delta * 2.5)
+	_apply_acoustics()
+	var muffle := -5.0 * _indoors
 	var wind_strength := clampf(_storm_shown * 0.8 + wind.length() / 25.0, 0.0, 1.0) * (1.0 - _dawn_shown * 0.8)
 	wind_sound.volume_db = linear_to_db(maxf(wind_strength, 0.001)) - 4.0 + muffle
 	wind_sound.pitch_scale = 0.8 + wind_strength * 0.5
@@ -129,6 +147,23 @@ func _process(delta: float) -> void:
 
 	_creak_sounds(delta, camera)
 	_dawn_birds(delta)
+
+
+## Back to the menu: no muffling or echo there.
+func _exit_tree() -> void:
+	_indoors = 0.0
+	_apply_acoustics()
+
+
+func _apply_acoustics() -> void:
+	if _muffle != null:
+		_muffle.cutoff_hz = exp(lerpf(log(OPEN_CUTOFF), log(MUFFLED_CUTOFF), _indoors))
+	if _reverb != null:
+		_reverb.wet = ROOM_WET * _indoors
+		var sfx_bus := AudioServer.get_bus_index(Sfx.BUS)
+		var echo := _indoors > 0.01
+		if AudioServer.is_bus_effect_enabled(sfx_bus, 0) != echo:
+			AudioServer.set_bus_effect_enabled(sfx_bus, 0, echo)
 
 
 ## Old wood creaking somewhere in the tower (more often when the storm is strong).

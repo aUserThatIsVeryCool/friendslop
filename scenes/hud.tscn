@@ -87,21 +87,22 @@ texture = ExtResource("3_crosshair")
 expand_mode = 1
 stretch_mode = 5
 mouse_filter = 2
+modulate = Color(1, 1, 1, 0.7)
 layout_mode = 1
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -11
-offset_top = -11
-offset_right = 11
-offset_bottom = 11
+offset_left = -6
+offset_top = -6
+offset_right = 6
+offset_bottom = 6
 grow_horizontal = 2
 grow_vertical = 2
 
 [node name="NightCard" type="PanelContainer" parent="Root"]
-theme_type_variation = &"HudPanel"
-custom_minimum_size = Vector2(270, 0)
+theme_type_variation = &"HudPanelSmall"
+custom_minimum_size = Vector2(196, 0)
 mouse_filter = 2
 layout_mode = 1
 anchor_left = 0
@@ -110,7 +111,7 @@ anchor_right = 0
 anchor_bottom = 0
 offset_left = 16
 offset_top = 16
-offset_right = 286
+offset_right = 212
 offset_bottom = 16
 
 [node name="VBox" type="VBoxContainer" parent="Root/NightCard"]
@@ -118,22 +119,22 @@ theme_override_constants/separation = 4
 layout_mode = 2
 
 [node name="TitleRow" type="HBoxContainer" parent="Root/NightCard/VBox"]
-theme_override_constants/separation = 8
+theme_override_constants/separation = 7
 layout_mode = 2
 
 [node name="Moon" type="TextureRect" parent="Root/NightCard/VBox/TitleRow"]
 texture = ExtResource("4_moon")
-custom_minimum_size = Vector2(20, 20)
+custom_minimum_size = Vector2(16, 16)
 expand_mode = 1
 stretch_mode = 5
 mouse_filter = 2
 size_flags_vertical = 4
 layout_mode = 2
 
-[node name="NightLabel" type="Label" parent="Root/NightCard/VBox/TitleRow"]
+[node name="ClockLabel" type="Label" parent="Root/NightCard/VBox/TitleRow"]
 unique_name_in_owner = true
-theme_type_variation = &"HeaderSmall"
-text = "NIGHT 1"
+theme_type_variation = &"HudClock"
+text = "10:00 PM"
 layout_mode = 2
 
 [node name="Spacer" type="Control" parent="Root/NightCard/VBox/TitleRow"]
@@ -141,21 +142,16 @@ size_flags_horizontal = 3
 mouse_filter = 2
 layout_mode = 2
 
-[node name="PhaseTag" type="Label" parent="Root/NightCard/VBox/TitleRow"]
+[node name="NightLabel" type="Label" parent="Root/NightCard/VBox/TitleRow"]
 unique_name_in_owner = true
 theme_type_variation = &"Caption"
-text = "dusk"
-layout_mode = 2
-
-[node name="ClockLabel" type="Label" parent="Root/NightCard/VBox"]
-unique_name_in_owner = true
-theme_type_variation = &"HudValue"
-text = "10:00 PM"
+theme_override_font_sizes/font_size = 13
+text = "night 1/7"
 layout_mode = 2
 
 [node name="NightBar" type="ProgressBar" parent="Root/NightCard/VBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 6)
+custom_minimum_size = Vector2(0, 4)
 theme_override_styles/fill = SubResource("styleboxflat_1")
 max_value = 100
 value = 60
@@ -163,73 +159,72 @@ show_percentage = false
 mouse_filter = 2
 layout_mode = 2
 
-[node name="Gap" type="Control" parent="Root/NightCard/VBox"]
-custom_minimum_size = Vector2(0, 4)
-mouse_filter = 2
+[node name="DetailsRow" type="HBoxContainer" parent="Root/NightCard/VBox"]
+unique_name_in_owner = true
+theme_override_constants/separation = 6
 layout_mode = 2
 
-[node name="MoneyRow" type="HBoxContainer" parent="Root/NightCard/VBox"]
-theme_override_constants/separation = 8
-layout_mode = 2
-
-[node name="Coin" type="TextureRect" parent="Root/NightCard/VBox/MoneyRow"]
+[node name="Coin" type="TextureRect" parent="Root/NightCard/VBox/DetailsRow"]
 texture = ExtResource("5_coin")
-custom_minimum_size = Vector2(22, 22)
+custom_minimum_size = Vector2(16, 16)
 expand_mode = 1
 stretch_mode = 5
 mouse_filter = 2
 size_flags_vertical = 4
 layout_mode = 2
 
-[node name="MoneyLabel" type="Label" parent="Root/NightCard/VBox/MoneyRow"]
+[node name="MoneyLabel" type="Label" parent="Root/NightCard/VBox/DetailsRow"]
 unique_name_in_owner = true
 theme_type_variation = &"HudLabel"
 theme_override_colors/font_color = Color(0.56, 0.9, 0.54, 1)
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 16
 text = "$0"
 layout_mode = 2
 
-[node name="Spacer" type="Control" parent="Root/NightCard/VBox/MoneyRow"]
+[node name="Spacer" type="Control" parent="Root/NightCard/VBox/DetailsRow"]
 size_flags_horizontal = 3
 mouse_filter = 2
 layout_mode = 2
 
-[node name="WrecksCaption" type="Label" parent="Root/NightCard/VBox/MoneyRow"]
+[node name="WrecksCaption" type="Label" parent="Root/NightCard/VBox/DetailsRow"]
 theme_type_variation = &"Caption"
+theme_override_font_sizes/font_size = 13
 text = "wrecks"
 layout_mode = 2
 
-[node name="WreckIcons" type="HBoxContainer" parent="Root/NightCard/VBox/MoneyRow"]
+[node name="WreckIcons" type="HBoxContainer" parent="Root/NightCard/VBox/DetailsRow"]
 unique_name_in_owner = true
-theme_override_constants/separation = 3
+theme_override_constants/separation = 2
 layout_mode = 2
 
 [node name="CrewCard" type="PanelContainer" parent="Root"]
-theme_type_variation = &"HudPanel"
-custom_minimum_size = Vector2(210, 0)
+unique_name_in_owner = true
+theme_type_variation = &"HudPanelSmall"
+custom_minimum_size = Vector2(170, 0)
 mouse_filter = 2
 layout_mode = 1
 anchor_left = 1
 anchor_top = 0
 anchor_right = 1
 anchor_bottom = 0
-offset_left = -226
+offset_left = -186
 offset_top = 16
 offset_right = -16
 offset_bottom = 16
 grow_horizontal = 0
 
 [node name="VBox" type="VBoxContainer" parent="Root/CrewCard"]
-theme_override_constants/separation = 6
+theme_override_constants/separation = 4
 layout_mode = 2
 
-[node name="TitleRow" type="HBoxContainer" parent="Root/CrewCard/VBox"]
-theme_override_constants/separation = 8
+[node name="CrewTitle" type="HBoxContainer" parent="Root/CrewCard/VBox"]
+unique_name_in_owner = true
+theme_override_constants/separation = 7
 layout_mode = 2
 
-[node name="Keeper" type="TextureRect" parent="Root/CrewCard/VBox/TitleRow"]
+[node name="Keeper" type="TextureRect" parent="Root/CrewCard/VBox/CrewTitle"]
 texture = ExtResource("6_keeper")
-custom_minimum_size = Vector2(18, 18)
+custom_minimum_size = Vector2(15, 15)
 expand_mode = 1
 stretch_mode = 5
 mouse_filter = 2
@@ -237,19 +232,21 @@ size_flags_vertical = 4
 layout_mode = 2
 modulate = Color(1, 0.8, 0.42, 1)
 
-[node name="Title" type="Label" parent="Root/CrewCard/VBox/TitleRow"]
+[node name="Title" type="Label" parent="Root/CrewCard/VBox/CrewTitle"]
 theme_type_variation = &"HeaderSmall"
+theme_override_font_sizes/font_size = 15
 text = "CREW"
 layout_mode = 2
 
-[node name="Spacer" type="Control" parent="Root/CrewCard/VBox/TitleRow"]
+[node name="Spacer" type="Control" parent="Root/CrewCard/VBox/CrewTitle"]
 size_flags_horizontal = 3
 mouse_filter = 2
 layout_mode = 2
 
-[node name="CrewCount" type="Label" parent="Root/CrewCard/VBox/TitleRow"]
+[node name="CrewCount" type="Label" parent="Root/CrewCard/VBox/CrewTitle"]
 unique_name_in_owner = true
 theme_type_variation = &"Caption"
+theme_override_font_sizes/font_size = 13
 text = "1 / 8"
 layout_mode = 2
 
@@ -259,15 +256,16 @@ theme_override_constants/separation = 2
 layout_mode = 2
 
 [node name="LampCard" type="PanelContainer" parent="Root"]
-theme_type_variation = &"HudPanel"
-custom_minimum_size = Vector2(300, 0)
+unique_name_in_owner = true
+theme_type_variation = &"HudPanelSmall"
+custom_minimum_size = Vector2(220, 0)
 mouse_filter = 2
 layout_mode = 1
 anchor_left = 1
 anchor_top = 1
 anchor_right = 1
 anchor_bottom = 1
-offset_left = -316
+offset_left = -236
 offset_top = -16
 offset_right = -16
 offset_bottom = -16
@@ -275,16 +273,16 @@ grow_horizontal = 0
 grow_vertical = 0
 
 [node name="VBox" type="VBoxContainer" parent="Root/LampCard"]
-theme_override_constants/separation = 5
+theme_override_constants/separation = 3
 layout_mode = 2
 
 [node name="FuelRow" type="HBoxContainer" parent="Root/LampCard/VBox"]
-theme_override_constants/separation = 8
+theme_override_constants/separation = 6
 layout_mode = 2
 
 [node name="Icon" type="TextureRect" parent="Root/LampCard/VBox/FuelRow"]
 texture = ExtResource("7_oil")
-custom_minimum_size = Vector2(20, 20)
+custom_minimum_size = Vector2(15, 15)
 expand_mode = 1
 stretch_mode = 5
 mouse_filter = 2
@@ -293,6 +291,7 @@ layout_mode = 2
 
 [node name="Title" type="Label" parent="Root/LampCard/VBox/FuelRow"]
 theme_type_variation = &"HudLabel"
+theme_override_font_sizes/font_size = 14
 text = "Lamp oil"
 layout_mode = 2
 
@@ -304,12 +303,13 @@ layout_mode = 2
 [node name="FuelValue" type="Label" parent="Root/LampCard/VBox/FuelRow"]
 unique_name_in_owner = true
 theme_type_variation = &"HudLabel"
+theme_override_font_sizes/font_size = 14
 text = "100%"
 layout_mode = 2
 
 [node name="FuelBar" type="ProgressBar" parent="Root/LampCard/VBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 14)
+custom_minimum_size = Vector2(0, 7)
 theme_override_styles/fill = SubResource("styleboxflat_2")
 max_value = 100
 value = 60
@@ -318,12 +318,12 @@ mouse_filter = 2
 layout_mode = 2
 
 [node name="GlassRow" type="HBoxContainer" parent="Root/LampCard/VBox"]
-theme_override_constants/separation = 8
+theme_override_constants/separation = 6
 layout_mode = 2
 
 [node name="Icon" type="TextureRect" parent="Root/LampCard/VBox/GlassRow"]
 texture = ExtResource("8_glass")
-custom_minimum_size = Vector2(20, 20)
+custom_minimum_size = Vector2(15, 15)
 expand_mode = 1
 stretch_mode = 5
 mouse_filter = 2
@@ -332,6 +332,7 @@ layout_mode = 2
 
 [node name="Title" type="Label" parent="Root/LampCard/VBox/GlassRow"]
 theme_type_variation = &"HudLabel"
+theme_override_font_sizes/font_size = 14
 text = "Lamp glass"
 layout_mode = 2
 
@@ -343,12 +344,13 @@ layout_mode = 2
 [node name="GlassValue" type="Label" parent="Root/LampCard/VBox/GlassRow"]
 unique_name_in_owner = true
 theme_type_variation = &"HudLabel"
+theme_override_font_sizes/font_size = 14
 text = "100%"
 layout_mode = 2
 
 [node name="GlassBar" type="ProgressBar" parent="Root/LampCard/VBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 14)
+custom_minimum_size = Vector2(0, 7)
 theme_override_styles/fill = SubResource("styleboxflat_3")
 max_value = 100
 value = 60
@@ -374,7 +376,7 @@ grow_horizontal = 2
 [node name="AlertLabel" type="Label" parent="Root/AlertPanel"]
 unique_name_in_owner = true
 theme_type_variation = &"HudLabel"
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 17
 text = "The lamp is out!"
 horizontal_alignment = 1
 layout_mode = 2
@@ -505,13 +507,13 @@ mouse_filter = 2
 theme_override_constants/separation = 0
 layout_mode = 1
 anchor_left = 0.5
-anchor_top = 0.3
+anchor_top = 0.24
 anchor_right = 0.5
-anchor_bottom = 0.3
-offset_left = -520
-offset_top = -60
-offset_right = 520
-offset_bottom = 60
+anchor_bottom = 0.24
+offset_left = -460
+offset_top = -50
+offset_right = 460
+offset_bottom = 50
 grow_horizontal = 2
 grow_vertical = 2
 

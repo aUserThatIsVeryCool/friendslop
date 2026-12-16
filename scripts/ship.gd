@@ -8,7 +8,7 @@ extends Node3D
 ## The host moves it. Everyone else sees a smoothed copy.
 
 ## How far from the island the ship passes.
-const PASS_DISTANCE := 38.0
+const PASS_DISTANCE := 46.0
 const START_DISTANCE := 80.0
 const SPEED := 4.5
 ## The part of the trip where the ship is close to the reef and needs the light.

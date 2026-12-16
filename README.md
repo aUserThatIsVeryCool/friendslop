@@ -2,7 +2,7 @@
 
 **A co-op survival game for 1–8 friends, made with Godot 4.**
 You are the keepers of an old lighthouse on a rock in the sea, for a season of **7 stormy nights**.
-Keep the lamp burning so passing ships don't hit the reef, haul oil up the ladders, sound the fog horn,
+Keep the lamp burning so passing ships don't hit the reef, haul oil up the spiral stairs, sound the fog horn,
 row out to supply buoys, put out fires, and whack the creatures that climb the tower to smash the glass.
 On the last night a **giant crab** climbs the tower, and it takes the whole crew to push it off.
 Talk to your crew with **proximity voice chat**: you hear friends louder up close and muffled through walls.
@@ -40,10 +40,10 @@ Every key and button can be changed in **Esc → Settings → Controls**, and th
 
 | Keyboard / mouse | Controller | Action |
 |---|---|---|
-| **WASD** / arrow keys | Left stick | Move (on a ladder: forward climbs up, back climbs down) |
+| **WASD** / arrow keys | Left stick | Move |
 | Mouse | Right stick | Look around |
 | **Shift** | L3 (click left stick) | Sprint |
-| **Space** | A | Jump, let go of a ladder, get out of the boat |
+| **Space** | A | Jump, get out of the boat |
 | **Hold left mouse** | Hold RT | Grab and carry (heavy things need friends) |
 | **Right mouse** | LT | Throw what you're carrying |
 | **Mouse wheel** | RB / D-pad down | Rotate the item you're carrying |
@@ -52,6 +52,7 @@ Every key and button can be changed in **Esc → Settings → Controls**, and th
 | **Q** | Y | Yell (scares seagulls away) |
 | **B** (hold) | LB (hold) | Push to talk (voice chat) |
 | **V** | R3 (click right stick) | Switch between first and third person view |
+| **Tab** (hold) | D-pad up (hold) | Show the full status: money, wrecks, lamp and the whole crew |
 | **T** or **Enter** | | Chat |
 | **1 / 2 / 3** | D-pad left / up / right | Buy an upgrade in the dawn shop |
 | **Esc** | Start | Pause menu with controls and settings (the game keeps running for everyone else) |
@@ -73,13 +74,33 @@ A run is a **season of 7 nights**. Each night adds something new, and the storm 
 
 Get fired (three shipwrecks in one night) and the season starts over at night 1.
 
+### The lighthouse and the island
+
+The tower stands about 26 m over the island. It has four levels, joined by **spiral stairs** that run along the wall
+(you can carry things up them; from the door to the lamp takes about 12 seconds):
+
+| Level | What's there |
+|---|---|
+| **Ground floor** | The oil rack, the storage corner for salvage, the generator |
+| **Keepers' room** | Bunks, a table and stool, a rug |
+| **Watch room** | The **fog horn** (by the north-west window), a telescope and the clock |
+| **Lamp room** | The lamp, with a glass door out to the **gallery** that runs around the top |
+
+Outside, the island has a **cove** with a jetty and the rowboat, lamp posts along the path, the ruins of an old watch post
+and a flagpole on the **bluff** to the west, a tool shed on the **knoll** to the east, and an old wreck on the rocks.
+Inside the tower the storm sounds muffled and the rooms echo a little; outside, wind gusts shake your view.
+
+The screen stays clean: the clock and night are in the top corner, and the lamp's oil and glass bars only show up when
+they run low or you're near the lamp. **Hold Tab** (D-pad up) to see everything at once. Head bob and camera shake
+can be turned off in **Esc → Settings → Controls**.
+
 ### The night (4 minutes, 10 PM to 6 AM)
 
-- **Keep the lamp burning.** It burns oil all night. Oil cans are on the ground floor. Carry them up **two ladders**
-  to the lamp room and press **E** at the lamp. (You carry things over your head while climbing.)
+- **Keep the lamp burning.** It burns oil all night. Oil cans are on the ground floor. Carry them up the **three flights
+  of stairs** to the lamp room and press **E** at the lamp.
 - **Guide the ships.** About every 40 seconds a ship passes the reef. If it can't see the light for a few seconds, it crashes.
   **Three shipwrecks in one night and the Lighthouse Authority fires you.** Each ship that passes safely pays $100.
-- **Fog.** When fog rolls in, ships can't see the lamp at all. Someone has to sound the **fog horn** on the middle floor (**E**).
+- **Fog.** When fog rolls in, ships can't see the lamp at all. Someone has to sound the **fog horn** in the watch room, one floor below the lamp (**E**).
   One blast guides ships for 6 seconds, so keep at it until the fog lifts.
 - **Brine crabs** crawl out of the sea, climb the rocks and the tower, and smash the lamp glass. If the glass breaks,
   the wind blows the lamp out. Whack them with **F** or hit them with something you throw. Knock them off the tower
@@ -128,12 +149,13 @@ crew list shows who is talking. In **Esc → Settings → Sound & Voice** choose
 | | |
 |---|---|
 | ![The lighthouse in the storm](docs/storm.jpg) | ![Third person view (V)](docs/third_person.jpg) |
-| ![The lamp room](docs/lamp_room.jpg) | ![The ground floor](docs/ground_floor.jpg) |
-| ![Fog: sound the horn](docs/fog_horn.jpg) | ![Dawn and the shop](docs/dawn_shop.jpg) |
+| ![The island from the west: the bluff, the old wreck, the cove](docs/island.jpg) | ![The tower from below](docs/tower.jpg) |
+| ![The ground floor and the spiral stairs](docs/ground_floor.jpg) | ![The keepers' room](docs/keepers_room.jpg) |
+| ![Fog: sound the horn in the watch room](docs/fog_horn.jpg) | ![The lamp room, a crab on the gallery](docs/lamp_room.jpg) |
+| ![Dawn and the shop](docs/dawn_shop.jpg) | ![Settings: rebind keyboard keys and controller buttons](docs/pause.jpg) |
 | ![The rowboat at the jetty](docs/rowboat.jpg) | ![A supply buoy with its marker](docs/supply_buoy.jpg) |
 | ![An eel by the jetty](docs/eel.jpg) | ![The giant crab on the gallery (boss night)](docs/giant_crab.jpg) |
 | ![A lightning fire in the keepers' room](docs/fire.jpg) | ![The generator broke down and the ground floor is flooded](docs/generator_flood.jpg) |
-| ![Settings: rebind keyboard keys and controller buttons](docs/pause.jpg) | |
 
 ## Playing with friends (free)
 
@@ -162,7 +184,7 @@ The in-game **Credits** screen already shows every credit and license the assets
 ```
 scenes/
   main.tscn      Title menu over a 3D view of the island + empty "Level" slot (a MultiplayerSpawner copies the level to everyone)
-  game.tscn      The island, the tower, ladders, lamp, horn, storage, sea and sky, plus the spawners
+  game.tscn      The island, the tower, lamp, horn, storage, sea and sky, plus the spawners
   player.tscn    A keeper (Godot Plush character in your color, fisherman's hat, lantern, camera)
   prop.tscn      Something you can carry (its model comes from items.gd)
   creature.tscn  A Brine Crab (animated crab model)
@@ -173,7 +195,7 @@ scenes/
   hud.tscn       Clock, oil and glass bars, warnings, dawn shop cards, crew list, chat, pause menu
 scripts/
   game.gd        The rules: the night, fuel, ships, fog, creatures, money, the shop
-  player.gd      Walking, ladders, swimming, wind, carrying, using stations, whacking
+  player.gd      Walking, swimming, wind, carrying, using stations, whacking, head bob and camera shake
   season.gd      The plan for the 7 nights (what each night adds)
   hazards.gd     Generator failures, lightning fires, rogue waves and the flood
   sites.gd       Supply buoys and wreck sites you can row out to
@@ -185,7 +207,9 @@ scripts/
   items.gd       The item list (oil, salvage): add your own here!
   lamp.gd        The rotating lamp and its beams (looks only)
   weather.gd     Rain, fog, lightning, sky, wind sounds (looks and sounds only)
-  layout.gd      Where things are on the island (used by creatures and the current)
+  layout.gd      Where things are: the island's shape and hills, the floors and stairs (used by the rules, creatures and the current)
+  island.gd      Builds the island's ground (hills, cliffs, the cove) from layout.gd
+  stairs.gd      Builds the spiral stairs and cuts the stairwells from layout.gd
   ocean.gd       The wave formula (the same as shaders/sea.gdshader, so things float on the waves you see)
   network.gd     Autoload: host/join (ENet), player list, chat, saved settings
   sfx.gd         Autoload: sound effects (recorded sounds in assets/audio, plus a few voices made in code)
@@ -216,7 +240,7 @@ Voice is sent on its own channel (16 kHz, compressed to about 16 KB/s per speake
   Creature speed and health are at the top of each creature's script.
 - **New item:** copy an entry in `scripts/items.gd` and change its shapes, mass, value or fuel.
   Add it to `WRECK_LOOT` to have wrecks spill it.
-- **Change the level:** edit `tools/make_game_scene.py` and run it (or edit `scenes/game.tscn` in Godot, but then don't run the script again). If you move the tower, ladders or lamp, update the numbers in `scripts/layout.gd`.
+- **Change the level:** edit `tools/make_game_scene.py` and run it (or edit `scenes/game.tscn` in Godot, but then don't run the script again). If you move the tower, floors, stairs or lamp, or reshape the island, update the numbers in `scripts/layout.gd` (the stairs and the ground are built from it when the game starts).
 - **New look for the UI:** colors and fonts are at the top of `tools/make_ui.py`.
 - **Your own character:** the keeper is the Godot mascot plush, which is great for a prototype. For a game you sell, swap in an
   original character (the Godot logo is a trademark): replace `assets/characters/godot_plush/` and the `Skin` node in `scenes/player.tscn`.

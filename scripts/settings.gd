@@ -22,6 +22,8 @@ var mic_sensitivity := 0.35
 var mouse_sensitivity := 1.0
 var pad_look_speed := 1.0
 var invert_y := false
+## Head bob, landing dip, sprint zoom and storm shake (some people get motion sick from them).
+var camera_motion := true
 var fullscreen := false
 var quality := Quality.HIGH
 ## Draw the 3D world at this share of the window size (FSR upscales it): faster on weak PCs.
@@ -45,6 +47,7 @@ func _ready() -> void:
 		mouse_sensitivity = cfg.get_value("controls", "mouse_sensitivity", mouse_sensitivity)
 		pad_look_speed = cfg.get_value("controls", "pad_look_speed", pad_look_speed)
 		invert_y = cfg.get_value("controls", "invert_y", invert_y)
+		camera_motion = cfg.get_value("controls", "camera_motion", camera_motion)
 		fullscreen = cfg.get_value("video", "fullscreen", fullscreen)
 		quality = clampi(cfg.get_value("video", "quality", quality), 0, 2) as Quality
 		render_scale = clampf(cfg.get_value("video", "render_scale", render_scale), 0.5, 1.0)
@@ -73,6 +76,7 @@ func save() -> void:
 	cfg.set_value("controls", "mouse_sensitivity", mouse_sensitivity)
 	cfg.set_value("controls", "pad_look_speed", pad_look_speed)
 	cfg.set_value("controls", "invert_y", invert_y)
+	cfg.set_value("controls", "camera_motion", camera_motion)
 	cfg.set_value("video", "fullscreen", fullscreen)
 	cfg.set_value("video", "quality", quality)
 	cfg.set_value("video", "render_scale", render_scale)

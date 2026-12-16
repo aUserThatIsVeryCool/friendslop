@@ -12,8 +12,8 @@ enum State { SWIM, CLIMB_ROCK, WALK, CLIMB_TOWER, ATTACK, FALL, BEATEN }
 
 const KNOCKOFFS_TO_WIN := 3
 const SWIM_SPEED := 2.4
-const WALK_SPEED := 1.3
-const CLIMB_SPEED := 0.6
+const WALK_SPEED := 1.6
+const CLIMB_SPEED := 1.15
 const HIT_RANGE := 6.0
 const PUSH_DECAY := 0.6
 const SMASH_INTERVAL := 2.4
@@ -21,6 +21,8 @@ const SMASH_DAMAGE := 2.5
 const SLAM_RANGE := 6.5
 ## How far from the tower it hangs while climbing and attacking (it's big).
 const WALL_GAP := 1.3
+## How fast it keeps rolling outward after hitting the island on the way down.
+const TUMBLE_SPEED := 5.0
 const ATTACK_RADIUS := Layout.GALLERY_RADIUS + 1.5
 
 # Replicated from the host.
@@ -41,6 +43,7 @@ var _roar_timer := 0.0
 var _hit_cooldown := 0.0
 var _walk_slam_cooldown := 0.0
 var _fall_velocity := Vector3.ZERO
+var _bounce_cooldown := 0.0
 var _sink := 0.0
 
 var _anim: AnimationPlayer
@@ -77,6 +80,7 @@ func speed_factor() -> float:
 func _think(delta: float) -> void:
 	_hit_cooldown -= delta
 	_roar_timer -= delta
+	_bounce_cooldown -= delta
 	push = maxf(0.0, push - PUSH_DECAY * delta)
 	push_goal = 4.0 + 1.5 * maxi(Network.players.size() - 1, 0)
 	var pos := global_position
@@ -85,7 +89,7 @@ func _think(delta: float) -> void:
 	var speed := speed_factor()
 	match state:
 		State.SWIM:
-			var target_radius := Layout.ISLAND_RADIUS + 1.2
+			var target_radius := Layout.shore_radius(approach_angle) + 1.2
 			pos -= outward * minf(SWIM_SPEED * speed * delta, maxf(radius - target_radius, 0.0))
 			pos.y = Ocean.height(pos.x, pos.z) - 0.5
 			_face(-outward)
@@ -94,14 +98,15 @@ func _think(delta: float) -> void:
 		State.CLIMB_ROCK:
 			pos.y += CLIMB_SPEED * 2.0 * speed * delta
 			_face(-outward)
-			if pos.y >= Layout.GROUND_Y:
-				pos = _on_ring(Layout.ISLAND_RADIUS - 1.0, Layout.GROUND_Y)
+			var landing := Layout.shore_point(approach_angle, 1.0)
+			if pos.y >= landing.y:
+				pos = landing
 				state = State.WALK
 				_roar()
 		State.WALK:
 			var stop_radius := Layout.TOWER_RADIUS_BOTTOM + WALL_GAP
 			pos -= outward * minf(WALK_SPEED * speed * delta, maxf(radius - stop_radius, 0.0))
-			pos.y = Layout.GROUND_Y
+			pos.y = maxf(Layout.ground_y(pos), Layout.cove_ramp_y(99.0))
 			_face(-outward)
 			_walk_slam_cooldown -= delta
 			if _walk_slam_cooldown <= 0.0:
@@ -145,14 +150,20 @@ func _think(delta: float) -> void:
 			pos += _fall_velocity * delta
 			_face(-outward)
 			var water := Ocean.height(pos.x, pos.z)
-			if pos.y <= water - 0.5 and Layout.ground_y(pos) == -INF:
+			var ground := Layout.ground_y(pos)
+			if pos.y <= water - 0.5 and ground < water - 0.5:
 				_splash_down(pos)
 				pos = global_position
-			elif pos.y <= Layout.ground_y(pos):
-				# Landed on the rocks: walk back to the sea's edge and swim around, then climb again.
-				pos.y = Layout.ground_y(pos)
-				approach_angle = atan2(pos.x, pos.z)
-				state = State.WALK
+			elif pos.y <= ground:
+				# It hit the island: it bounces and tumbles on, over the edge and into the sea.
+				pos.y = ground
+				var away := Vector3(pos.x, 0, pos.z).normalized()
+				var flat := Vector3(_fall_velocity.x, 0, _fall_velocity.z)
+				flat = away * maxf(flat.dot(away), TUMBLE_SPEED)
+				_fall_velocity = flat + Vector3.UP * maxf(-_fall_velocity.y * 0.3, 1.2)
+				if _bounce_cooldown <= 0.0:
+					_bounce_cooldown = 0.35
+					_play_fx.rpc("thud", 0.7)
 		State.BEATEN:
 			_sink += delta
 			pos.y -= delta * 1.5

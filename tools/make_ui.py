@@ -241,17 +241,19 @@ variation("Caption", "Label", fonts__font=body, font_sizes__font_size=15, colors
 variation("HudLabel", "Label", fonts__font=bold, font_sizes__font_size=17, constants__outline_size=6)
 variation("HudValue", "Label", fonts__font=black, font_sizes__font_size=38, colors__font_color=col((1, 1, 1)),
           constants__line_spacing=-8)
-variation("HudTitle", "Label", fonts__font=lilita, font_sizes__font_size=66, colors__font_color=col(AMBER),
-          colors__font_outline_color=col((0.07, 0.03, 0.08)), constants__outline_size=18,
-          colors__font_shadow_color=col((0, 0, 0, 0.5)), constants__shadow_offset_y=6, constants__shadow_offset_x=0)
-variation("HudSubtitle", "Label", fonts__font=black, font_sizes__font_size=22, constants__outline_size=9)
+variation("HudTitle", "Label", fonts__font=lilita, font_sizes__font_size=50, colors__font_color=col(AMBER),
+          colors__font_outline_color=col((0.07, 0.03, 0.08)), constants__outline_size=14,
+          colors__font_shadow_color=col((0, 0, 0, 0.45)), constants__shadow_offset_y=4, constants__shadow_offset_x=0)
+variation("HudSubtitle", "Label", fonts__font=bold, font_sizes__font_size=18, constants__outline_size=8)
+variation("HudClock", "Label", fonts__font=black, font_sizes__font_size=22, colors__font_color=col((1, 1, 1)))
 variation("KeyCap", "Label", fonts__font=black, font_sizes__font_size=15, colors__font_color=col((0.13, 0.09, 0.04)),
           styles__normal=box(t, (0.96, 0.91, 0.79), radius=7, bottom=3, border_color=(0.6, 0.52, 0.38), margin=(9, 2)))
 variation("ChatLine", "RichTextLabel", styles__normal=box(t, (*INK, 0.62), radius=9, margin=(10, 4)),
-          font_sizes__normal_font_size=16, font_sizes__bold_font_size=16)
+          font_sizes__normal_font_size=15, font_sizes__bold_font_size=15)
 
 # Panels
 variation("HudPanel", "PanelContainer", styles__panel=box(t, (*INK, 0.72), radius=16, border=1, margin=(16, 12)))
+variation("HudPanelSmall", "PanelContainer", styles__panel=box(t, (*INK, 0.55), radius=12, margin=(12, 8)))
 variation("Card", "PanelContainer", styles__panel=box(t, (0.09, 0.12, 0.19, 0.94), radius=14, border=2,
                                                       border_color=(1, 1, 1, 0.07), margin=(16, 14), shadow=6))
 variation("CardGlow", "PanelContainer", styles__panel=box(t, (0.16, 0.14, 0.12, 0.96), radius=14, border=2,
@@ -313,56 +315,61 @@ root = h.node("Root", "Control", layout_mode=3, mouse_filter=IGNORE, **full_rect
 
 h.node("Crosshair", "TextureRect", root, unique=True,
        texture=h.ext_res("Texture2D", "res://ui/icons/crosshair.svg"), expand_mode=1, stretch_mode=5,
-       mouse_filter=IGNORE, **anchor(0.5, 0.5, -11, -11, 11, 11, 2, 2))
+       mouse_filter=IGNORE, modulate=col((1, 1, 1, 0.7)), **anchor(0.5, 0.5, -6, -6, 6, 6, 2, 2))
 
-# Top left: the night, the clock, money and wrecks.
-card = h.node("NightCard", "PanelContainer", root, theme_type_variation='&"HudPanel"',
-              custom_minimum_size=v2(270, 0), mouse_filter=IGNORE, **anchor(0, 0, 16, 16, 286, 16))
+# Top left: a small clock. Money and wrecks only show while you hold the status key (or when they change).
+card = h.node("NightCard", "PanelContainer", root, theme_type_variation='&"HudPanelSmall"',
+              custom_minimum_size=v2(196, 0), mouse_filter=IGNORE, **anchor(0, 0, 16, 16, 212, 16))
 v = h.node("VBox", "VBoxContainer", card, theme_override_constants__separation=4, **IN)
-row = h.node("TitleRow", "HBoxContainer", v, theme_override_constants__separation=8, **IN)
-icon(h, "Moon", row, "moon", 20)
-h.node("NightLabel", "Label", row, unique=True, theme_type_variation='&"HeaderSmall"', text=q("NIGHT 1"), **IN)
+row = h.node("TitleRow", "HBoxContainer", v, theme_override_constants__separation=7, **IN)
+icon(h, "Moon", row, "moon", 16)
+h.node("ClockLabel", "Label", row, unique=True, theme_type_variation='&"HudClock"', text=q("10:00 PM"), **IN)
 spacer(h, row)
-h.node("PhaseTag", "Label", row, unique=True, theme_type_variation='&"Caption"', text=q("dusk"), **IN)
-h.node("ClockLabel", "Label", v, unique=True, theme_type_variation='&"HudValue"', text=q("10:00 PM"), **IN)
-bar(h, "NightBar", v, (0.55, 0.65, 0.95), 6)
-h.node("Gap", "Control", v, custom_minimum_size=v2(0, 4), mouse_filter=IGNORE, **IN)
-row = h.node("MoneyRow", "HBoxContainer", v, theme_override_constants__separation=8, **IN)
-icon(h, "Coin", row, "coin", 22)
+h.node("NightLabel", "Label", row, unique=True, theme_type_variation='&"Caption"',
+       theme_override_font_sizes__font_size=13, text=q("night 1/7"), **IN)
+bar(h, "NightBar", v, (0.55, 0.65, 0.95), 4)
+row = h.node("DetailsRow", "HBoxContainer", v, unique=True, theme_override_constants__separation=6, **IN)
+icon(h, "Coin", row, "coin", 16)
 h.node("MoneyLabel", "Label", row, unique=True, theme_type_variation='&"HudLabel"',
-       theme_override_colors__font_color=col(MONEY), theme_override_font_sizes__font_size=20, text=q("$0"), **IN)
+       theme_override_colors__font_color=col(MONEY), theme_override_font_sizes__font_size=16, text=q("$0"), **IN)
 spacer(h, row)
-h.node("WrecksCaption", "Label", row, theme_type_variation='&"Caption"', text=q("wrecks"), **IN)
-h.node("WreckIcons", "HBoxContainer", row, unique=True, theme_override_constants__separation=3, **IN)
+h.node("WrecksCaption", "Label", row, theme_type_variation='&"Caption"', theme_override_font_sizes__font_size=13,
+       text=q("wrecks"), **IN)
+h.node("WreckIcons", "HBoxContainer", row, unique=True, theme_override_constants__separation=2, **IN)
 
-# Top right: the crew.
-card = h.node("CrewCard", "PanelContainer", root, theme_type_variation='&"HudPanel"',
-              custom_minimum_size=v2(210, 0), mouse_filter=IGNORE, **anchor(1, 0, -226, 16, -16, 16, 0))
-v = h.node("VBox", "VBoxContainer", card, theme_override_constants__separation=6, **IN)
-row = h.node("TitleRow", "HBoxContainer", v, theme_override_constants__separation=8, **IN)
-icon(h, "Keeper", row, "keeper", 18, modulate=col(AMBER))
-h.node("Title", "Label", row, theme_type_variation='&"HeaderSmall"', text=q("CREW"), **IN)
+# Top right: the crew. Hidden during the night unless you hold the status key; while hidden,
+# only the names of people who are talking show up here.
+card = h.node("CrewCard", "PanelContainer", root, unique=True, theme_type_variation='&"HudPanelSmall"',
+              custom_minimum_size=v2(170, 0), mouse_filter=IGNORE, **anchor(1, 0, -186, 16, -16, 16, 0))
+v = h.node("VBox", "VBoxContainer", card, theme_override_constants__separation=4, **IN)
+row = h.node("CrewTitle", "HBoxContainer", v, unique=True, theme_override_constants__separation=7, **IN)
+icon(h, "Keeper", row, "keeper", 15, modulate=col(AMBER))
+h.node("Title", "Label", row, theme_type_variation='&"HeaderSmall"', theme_override_font_sizes__font_size=15,
+       text=q("CREW"), **IN)
 spacer(h, row)
-h.node("CrewCount", "Label", row, unique=True, theme_type_variation='&"Caption"', text=q("1 / 8"), **IN)
+h.node("CrewCount", "Label", row, unique=True, theme_type_variation='&"Caption"', theme_override_font_sizes__font_size=13,
+       text=q("1 / 8"), **IN)
 h.node("CrewList", "VBoxContainer", v, unique=True, theme_override_constants__separation=2, **IN)
 
-# Bottom right: the lamp.
-card = h.node("LampCard", "PanelContainer", root, theme_type_variation='&"HudPanel"',
-              custom_minimum_size=v2(300, 0), mouse_filter=IGNORE, **anchor(1, 1, -316, -16, -16, -16, 0, 0))
-v = h.node("VBox", "VBoxContainer", card, theme_override_constants__separation=5, **IN)
+# Bottom right: the lamp. Shows up near the lamp, when it runs low, when it changes, or on the status key.
+card = h.node("LampCard", "PanelContainer", root, unique=True, theme_type_variation='&"HudPanelSmall"',
+              custom_minimum_size=v2(220, 0), mouse_filter=IGNORE, **anchor(1, 1, -236, -16, -16, -16, 0, 0))
+v = h.node("VBox", "VBoxContainer", card, theme_override_constants__separation=3, **IN)
 for key, title, svg, color in (("Fuel", "Lamp oil", "oil", OIL), ("Glass", "Lamp glass", "glass", GLASS)):
-    row = h.node(key + "Row", "HBoxContainer", v, theme_override_constants__separation=8, **IN)
-    icon(h, "Icon", row, svg, 20)
-    h.node("Title", "Label", row, theme_type_variation='&"HudLabel"', text=q(title), **IN)
+    row = h.node(key + "Row", "HBoxContainer", v, theme_override_constants__separation=6, **IN)
+    icon(h, "Icon", row, svg, 15)
+    h.node("Title", "Label", row, theme_type_variation='&"HudLabel"', theme_override_font_sizes__font_size=14,
+           text=q(title), **IN)
     spacer(h, row)
-    h.node(key + "Value", "Label", row, unique=True, theme_type_variation='&"HudLabel"', text=q("100%"), **IN)
-    bar(h, key + "Bar", v, color, 14)
+    h.node(key + "Value", "Label", row, unique=True, theme_type_variation='&"HudLabel"',
+           theme_override_font_sizes__font_size=14, text=q("100%"), **IN)
+    bar(h, key + "Bar", v, color, 7)
 
 # Warnings (top), what to do next (bottom), hints for what you look at (bottom).
 pill = h.node("AlertPanel", "PanelContainer", root, unique=True, theme_type_variation='&"AlertPill"',
               mouse_filter=IGNORE, **anchor(0.5, 0, -150, 18, 150, 18, 2))
 h.node("AlertLabel", "Label", pill, unique=True, theme_type_variation='&"HudLabel"',
-       theme_override_font_sizes__font_size=20, text=q("The lamp is out!"), horizontal_alignment=1, **IN)
+       theme_override_font_sizes__font_size=17, text=q("The lamp is out!"), horizontal_alignment=1, **IN)
 # The boss night: the giant crab's push meter (top, under the warnings).
 card = h.node("BossPanel", "PanelContainer", root, unique=True, theme_type_variation='&"HudPanel"', visible=False,
               mouse_filter=IGNORE, **anchor(0.5, 0, -230, 70, 230, 70, 2))
@@ -388,7 +395,7 @@ h.node("HintLabel", "RichTextLabel", pill, unique=True, bbcode_enabled=True, fit
 
 # Big announcements ("NIGHT 2", "SHIP LOST").
 ban = h.node("Banner", "VBoxContainer", root, unique=True, mouse_filter=IGNORE,
-             theme_override_constants__separation=0, **anchor(0.5, 0.3, -520, -60, 520, 60, 2, 2))
+             theme_override_constants__separation=0, **anchor(0.5, 0.24, -460, -50, 460, 50, 2, 2))
 h.node("BannerTitle", "Label", ban, unique=True, theme_type_variation='&"HudTitle"', text=q("NIGHT 1"),
        horizontal_alignment=1, **IN)
 h.node("BannerSubtitle", "Label", ban, unique=True, theme_type_variation='&"HudSubtitle"',

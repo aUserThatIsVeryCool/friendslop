@@ -124,13 +124,13 @@ func play_at(pos: Vector3, id: String, pitch := 1.0, volume_db := 0.0, max_dista
 
 
 ## Play a sound that everyone hears at full volume (UI, announcements).
-func play_ui(id: String, volume_db := -4.0) -> void:
+func play_ui(id: String, volume_db := -4.0, bus := BUS) -> void:
 	if quitting:
 		return
 	var player := AudioStreamPlayer.new()
 	player.stream = get_sound(id)
 	player.volume_db = volume_db
-	player.bus = BUS
+	player.bus = bus
 	add_child(player)
 	player.finished.connect(player.queue_free)
 	player.play()

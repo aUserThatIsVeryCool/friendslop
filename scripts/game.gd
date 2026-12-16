@@ -37,7 +37,7 @@ const STATE_INTERVAL := 0.2
 const SUPPLY_DROP_POINT := Vector3(0, 1.0, 31.0)
 const BOSS_REWARD := 400
 ## Where eels lurk: by the jetty and on the other side of the cove.
-const EEL_HOMES := [Vector3(7.0, -1.4, 13.5), Vector3(-4.2, -1.4, 18.5)]
+const EEL_HOMES := [Vector3(6.0, -1.4, 16.5), Vector3(-4.2, -1.4, 18.5)]
 const MAX_HERMITS := 3
 const BUCKETS := 2
 ## The night can't end while the giant crab is still around (the clock waits here).
@@ -226,7 +226,7 @@ func is_in_beam(pos: Vector3) -> bool:
 		return false
 	var offset := pos - Layout.LAMP_POS
 	var distance := Vector2(offset.x, offset.z).length()
-	if distance < Layout.GLASS_RADIUS or distance > 48.0:
+	if distance < Layout.GLASS_RADIUS or distance > 56.0:
 		return false
 	var yaw := atan2(-offset.x, -offset.z)
 	var half := BEAM_HALF_ANGLE * beam_width()
@@ -300,7 +300,7 @@ func ship_passed(ship: Ship) -> void:
 	night_earned += SHIP_REWARD
 	season_earned += SHIP_REWARD
 	_play_at.rpc(ship.global_position, "ship_bell", 0.0)
-	Network.system_message("A ship passed the reef safely. The Authority pays $%d." % SHIP_REWARD)
+	Network.system_message("A ship passed safely: +$%d" % SHIP_REWARD)
 
 
 func ship_wrecked(ship: Ship) -> void:
@@ -451,7 +451,7 @@ func _run_night(delta: float) -> void:
 		if night_time >= event.x and night_time < event.y:
 			fog_now = true
 	if fog_now and not _fog_active:
-		_announce.rpc("FOG IS ROLLING IN", "Ships can't see the lamp! Sound the fog horn on the middle floor {interact}.", "horn")
+		_announce.rpc("FOG IS ROLLING IN", "Ships can't see the lamp! Sound the fog horn in the watch room, one floor below the lamp {interact}.", "horn")
 	elif not fog_now and _fog_active:
 		Network.system_message("The fog is lifting.")
 	_fog_active = fog_now
@@ -486,7 +486,7 @@ func _run_night(delta: float) -> void:
 		for i in 2:
 			spawn_prop("oil", SUPPLY_DROP_POINT + Vector3(randf_range(-4, 4), i * 0.5, randf_range(-1, 3)), randf() * TAU)
 		_play_at.rpc(SUPPLY_DROP_POINT, "ship_bell", 4.0)
-		Network.system_message("A supply boat dropped oil cans in the water. The current carries them into the cove.")
+		Network.system_message("Oil cans are drifting into the cove.")
 
 	# Lightning flashes (the ones that start fires are events).
 	_lightning_timer -= delta
@@ -893,6 +893,10 @@ func _play_at(pos: Vector3, sound: String, volume_db: float) -> void:
 	# Things far out at sea carry further.
 	var reach := 120.0 if sound in ["wreck", "ship_bell", "explosion"] else 45.0
 	Sfx.play_at(pos, sound, randf_range(0.95, 1.05), volume_db, reach)
+	if sound in ["explosion", "crash"]:
+		var camera := get_viewport().get_camera_3d()
+		if camera != null:
+			Player.add_shake(clampf(1.0 - camera.global_position.distance_to(pos) / 25.0, 0.0, 0.8))
 
 
 @rpc("authority", "call_local", "unreliable")
@@ -989,7 +993,6 @@ func _spawn_ship() -> void:
 		"n": _next_id, "angle": randf_range(-PI, PI), "dir": 1.0 if randf() < 0.5 else -1.0,
 		"color": colors.pick_random(),
 	})
-	Network.system_message("A ship is approaching the reef. Keep the light on!")
 
 
 # --- Everyone: building spawned things from their data -------------------------------------------------------

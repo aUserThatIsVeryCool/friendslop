@@ -14,8 +14,8 @@ extends CharacterBody3D
 enum State { SWIM, CLIMB_ROCK, WALK, CLIMB_TOWER, ATTACK, FALL, FLINCH }
 
 const SWIM_SPEED := 2.2
-const WALK_SPEED := 1.6
-const CLIMB_SPEED := 1.15
+const WALK_SPEED := 2.0  # the island is big: keep the walk to the tower about as long as before
+const CLIMB_SPEED := 2.2  # the tower is tall: same here
 const MAX_HP := 3
 const ATTACK_INTERVAL := 1.4
 const SWIPE_RANGE := 1.4
@@ -23,7 +23,7 @@ const SWIPE_COOLDOWN := 2.0
 const HIT_RANGE := 3.4
 ## How far from the tower wall it hangs while climbing.
 const WALL_GAP := 0.35
-const GALLERY_STAND_RADIUS := 3.05
+const GALLERY_STAND_RADIUS := (Layout.GLASS_RADIUS + Layout.GALLERY_RADIUS) * 0.5
 
 # Replicated from the host.
 var sync_pos := Vector3.ZERO
@@ -131,7 +131,7 @@ func _think(delta: float) -> void:
 
 	match state:
 		State.SWIM:
-			var target_radius := Layout.ISLAND_RADIUS + 0.4
+			var target_radius := Layout.shore_radius(approach_angle) + 0.4
 			var step := minf(SWIM_SPEED * delta, maxf(radius - target_radius, 0.0))
 			pos -= outward * step
 			pos.y = Ocean.height(pos.x, pos.z) - 0.25
@@ -141,8 +141,9 @@ func _think(delta: float) -> void:
 		State.CLIMB_ROCK:
 			pos.y += CLIMB_SPEED * 1.3 * delta
 			_face(-outward)
-			if pos.y >= Layout.GROUND_Y + 0.3:
-				pos = _on_ring(Layout.ISLAND_RADIUS - 0.4, Layout.GROUND_Y + 0.3)
+			var landing := Layout.shore_point(approach_angle, 0.4)
+			if pos.y >= landing.y + 0.3:
+				pos = landing + Vector3.UP * 0.3
 				state = State.WALK
 		State.WALK:
 			var stop_radius := Layout.TOWER_RADIUS_BOTTOM + WALL_GAP
@@ -189,7 +190,7 @@ func _think(delta: float) -> void:
 				pos.y = Ocean.height(pos.x, pos.z) - 0.25
 			else:
 				var back := pos + outward * WALK_SPEED * 0.8 * delta
-				if Layout.is_on_island(back) and Layout.flat_distance(back) < Layout.ISLAND_RADIUS - 0.4:
+				if Layout.is_on_island(back) and Layout.flat_distance(back) < Layout.shore_radius(approach_angle) - 0.4:
 					pos = back
 			if _timer >= 0.0:
 				state = _after_flinch

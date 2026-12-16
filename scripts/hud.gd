@@ -5,11 +5,20 @@ extends CanvasLayer
 ## chat, hints and the pause menu. Layout: scenes/hud.tscn (made by tools/make_ui.py).
 ## Purely local: nothing here is sent over the network.
 ##
+## During the night the screen stays mostly clear: only a small clock is always there.
+## Money, wrecks, the crew and the lamp show up when they matter (they change, run low, you stand
+## by the lamp, someone talks) or while the player holds the status key.
+##
 ## Texts can contain {action} tokens, e.g. "{interact} Use": they show the player's own key
 ## (or controller button), see controls.gd.
 
-const CHAT_LINES := 8
-const CHAT_FADE_SECONDS := 15.0
+const CHAT_LINES := 6
+const CHAT_FADE_SECONDS := 12.0
+const SHOW_SECONDS := 4.0  # how long money, the crew or the lamp stay on screen after a change
+const LAMP_NEAR := 6.5  # closer than this to the lamp, its oil and glass are always shown
+const FADE_SPEED := 5.0
+## Half the height of the big announcement (tools/make_ui.py places it 50 px above and below its anchor).
+const BANNER_HALF_HEIGHT := 50.0
 const LOW := 0.25  # below this share the lamp oil / glass value turns red
 const RED := Color(1.0, 0.42, 0.35)
 const KEY_BG := "#f4e8ca"
@@ -17,11 +26,11 @@ const KEY_TEXT := "#21160a"
 ## The controls list in the pause menu: [key token, what it does].
 const CONTROLS := [
 	["{move}", "Move"], ["{look}", "Look around"], ["{sprint}", "Sprint"], ["{jump}", "Jump / get out of the boat"],
-	["{climb}", "Climb a ladder (walk into the hatch)"],
 	["{grab}", "Grab (hold)  ·  heavy things need friends"], ["{throw}", "Throw"],
 	["{interact}", "Use: lamp, fog horn, generator (hold), boat, bucket"],
 	["{shove}", "Whack a creature / shove a keeper"], ["{yell}", "Yell (scares seagulls)"],
 	["{push_to_talk}", "Push to talk (voice chat)"], ["{toggle_view}", "First / third person view"],
+	["{status}", "Show crew, money and lamp (hold)"],
 	["{chat}", "Chat"], ["{buy_1} {buy_2} {buy_3}", "Buy in the dawn shop"],
 	["{start_shift}", "Start the night (host)"], ["{pause}", "This menu"],
 ]
@@ -35,9 +44,17 @@ var _last_phase := -1
 var _game: Game
 var _speaking_icons: Dictionary = {}  # peer id -> TextureRect
 var _waypoints: Dictionary = {}  # site id -> Label
+var _crew_rows: Dictionary = {}  # peer id -> HBoxContainer
+var _night := false
+var _money := -1
+var _wrecks := -1
+var _fuel_share := 1.0
+var _glass_share := 1.0
+var _details_until := 0.0  # money and wrecks
+var _crew_until := 0.0
+var _lamp_until := 0.0
 
 @onready var night_label: Label = %NightLabel
-@onready var phase_tag: Label = %PhaseTag
 @onready var clock_label: Label = %ClockLabel
 @onready var night_bar: ProgressBar = %NightBar
 @onready var money_label: Label = %MoneyLabel
@@ -69,6 +86,10 @@ var _waypoints: Dictionary = {}  # site id -> Label
 @onready var boss_knockoffs: Label = %BossKnockoffs
 @onready var boss_hint: Label = %BossHint
 @onready var waypoints: Control = %Waypoints
+@onready var details_row: Control = %DetailsRow
+@onready var crew_card: Control = %CrewCard
+@onready var crew_title: Control = %CrewTitle
+@onready var lamp_card: Control = %LampCard
 
 
 func _ready() -> void:
@@ -114,13 +135,25 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func update_state(game: Game) -> void:
 	var is_host := multiplayer.is_server()
-	night_label.text = "NIGHT %d / %d" % [mini(game.night, Season.NIGHTS), Season.NIGHTS]
+	var now := _now()
+	night_label.text = "night %d/%d" % [mini(game.night, Season.NIGHTS), Season.NIGHTS]
+	if game.money != _money or game.wrecks != _wrecks:
+		if _money >= 0:
+			_details_until = now + SHOW_SECONDS
+		_money = game.money
+		_wrecks = game.wrecks
 	money_label.text = "$%d" % game.money
 	for i in _wreck_icons.size():
 		var lost := i < game.wrecks
 		_wreck_icons[i].modulate = RED if lost else Color(1, 1, 1, 0.28)
-	_set_meter(fuel_bar, fuel_value, game.fuel, game.fuel_max())
-	_set_meter(glass_bar, glass_value, game.glass, game.glass_max())
+	var fuel_share := _set_meter(fuel_bar, fuel_value, game.fuel, game.fuel_max())
+	var glass_share := _set_meter(glass_bar, glass_value, game.glass, game.glass_max())
+	# Oil only drains slowly by itself, so a jump means someone refuelled; glass changes when hit or repaired.
+	if fuel_share > _fuel_share + 0.02 or absf(glass_share - _glass_share) > 0.01:
+		_lamp_until = now + SHOW_SECONDS
+	_fuel_share = fuel_share
+	_glass_share = glass_share
+	_night = game.phase == Game.Phase.NIGHT
 	var alert := game.alert if game.phase == Game.Phase.NIGHT else ""
 	alert_label.text = alert
 	alert_panel.visible = not alert.is_empty()
@@ -128,16 +161,13 @@ func update_state(game: Game) -> void:
 	var phase_text := ""
 	match game.phase:
 		Game.Phase.LOBBY:
-			phase_tag.text = "getting ready"
 			clock_label.text = "Dusk"
 			night_bar.value = 0.0
 			phase_text = "Press {start_shift} to start the season" if is_host else "Waiting for the host to start the night..."
 		Game.Phase.NIGHT:
-			phase_tag.text = "until 6 AM"
 			clock_label.text = _clock_text(game.night_time / Game.NIGHT_LENGTH)
 			night_bar.value = game.night_time / Game.NIGHT_LENGTH * 100.0
 		Game.Phase.DAWN:
-			phase_tag.text = "dawn"
 			clock_label.text = "6:00 AM"
 			night_bar.value = 100.0
 			var next := "the last night" if Season.is_boss_night(game.night) else "night %d" % game.night
@@ -145,12 +175,10 @@ func update_state(game: Game) -> void:
 				else "Waiting for the host to start the next night..."
 			_update_shop(game)
 		Game.Phase.FIRED:
-			phase_tag.text = "fired!"
 			clock_label.text = "Fired"
 			phase_text = "Press {start_shift} to start a new season" if is_host \
 				else "Waiting for the host to start a new season..."
 		Game.Phase.WON:
-			phase_tag.text = "season won!"
 			clock_label.text = "Spring"
 			night_bar.value = 100.0
 			phase_text = "Press {start_shift} to start a new season" if is_host \
@@ -161,12 +189,14 @@ func update_state(game: Game) -> void:
 		night_bar.modulate = Color(1.0, 0.85, 0.55) if game.phase == Game.Phase.DAWN else Color.WHITE
 
 
-func _set_meter(meter: ProgressBar, number: Label, value: float, maximum: float) -> void:
+## Fills a lamp meter and returns how full it is (0 to 1).
+func _set_meter(meter: ProgressBar, number: Label, value: float, maximum: float) -> float:
 	meter.max_value = maximum
 	meter.value = value
 	var share := value / maxf(maximum, 1.0)
 	number.text = "%d%%" % roundi(share * 100.0)
 	number.modulate = RED if share < LOW else Color.WHITE
+	return share
 
 
 ## The night goes from 10 PM to 6 AM.
@@ -211,11 +241,12 @@ func _update_shop(game: Game) -> void:
 		card.modulate = Color.WHITE
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if _game != null:
 		_update_boss()
 		_update_waypoints()
 		_update_speaking()
+		_update_corners(delta)
 	# Make warnings pulse.
 	var pulse := absf(sin(Time.get_ticks_msec() / 1000.0 * 4.0))
 	alert_panel.modulate.a = 0.6 + 0.4 * pulse
@@ -238,14 +269,14 @@ func show_banner(title: String, subtitle: String) -> void:
 	_banner_tween.set_parallel(true)
 	_banner_tween.tween_property(banner, "modulate:a", 1.0, 0.25)
 	_banner_tween.tween_property(banner, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_banner_tween.chain().tween_interval(4.5)
+	_banner_tween.chain().tween_interval(3.2)
 	_banner_tween.chain().tween_property(banner, "modulate:a", 0.0, 1.0)
 
 
 ## What you can do with what you look at, e.g. "[LMB] Grab Oil Can". Keys in [brackets] become key caps.
 func set_hint(text: String) -> void:
 	_set_rich(hint_label, hint_panel, text)
-	crosshair.modulate = Color(1.0, 0.85, 0.5) if not text.is_empty() else Color.WHITE
+	crosshair.modulate = Color(1.0, 0.85, 0.5) if not text.is_empty() else Color(1, 1, 1, 0.7)
 
 
 func _set_rich(label: RichTextLabel, panel: Control, text: String) -> void:
@@ -315,6 +346,8 @@ func _refresh_crew() -> void:
 	for child in crew_list.get_children():
 		child.queue_free()
 	_speaking_icons.clear()
+	_crew_rows.clear()
+	_crew_until = _now() + SHOW_SECONDS
 	for id: int in Network.players:
 		var info: Dictionary = Network.players[id]
 		var row := HBoxContainer.new()
@@ -329,7 +362,7 @@ func _refresh_crew() -> void:
 		row.add_child(dot)
 		var label := Label.new()
 		label.text = info["name"]
-		label.add_theme_font_size_override("font_size", 16)
+		label.add_theme_font_size_override("font_size", 15)
 		row.add_child(label)
 		var speaking := TextureRect.new()
 		speaking.texture = preload("res://ui/icons/speaker.svg")
@@ -348,6 +381,7 @@ func _refresh_crew() -> void:
 			host.add_theme_font_size_override("font_size", 13)
 			row.add_child(host)
 		crew_list.add_child(row)
+		_crew_rows[id] = row
 	crew_count.text = "%d / %d" % [Network.players.size(), Network.MAX_PLAYERS]
 
 
@@ -407,9 +441,19 @@ func _set_paused(paused: bool) -> void:
 
 # --- The giant crab, places at sea, who is talking -----------------------------------------------
 
+## Big announcements move down while the giant crab's meter is showing, so they don't cover it.
+func _make_room_for_boss_panel() -> void:
+	var shift := 0.0
+	if boss_panel.visible:
+		var banner_top := banner.get_parent_area_size().y * banner.anchor_top - BANNER_HALF_HEIGHT
+		shift = maxf(0.0, boss_panel.position.y + boss_panel.size.y + 12.0 - banner_top)
+	banner.offset_top = -BANNER_HALF_HEIGHT + shift
+	banner.offset_bottom = BANNER_HALF_HEIGHT + shift
+
 func _update_boss() -> void:
 	var boss: Boss = get_tree().get_first_node_in_group("boss")
 	boss_panel.visible = boss != null and boss.state != Boss.State.BEATEN
+	_make_room_for_boss_panel()
 	if not boss_panel.visible:
 		return
 	boss_bar.max_value = boss.push_goal
@@ -435,14 +479,18 @@ func _update_waypoints() -> void:
 			_waypoints.erase(id)
 	var camera := get_viewport().get_camera_3d()
 	var screen := waypoints.size
+	# Inside the tower the markers would only clutter the view.
+	waypoints.visible = camera != null and not Layout.is_sheltered(camera.global_position)
+	if not waypoints.visible:
+		return
 	for id: int in sites:
 		var site: Dictionary = sites[id]
 		if not _waypoints.has(id):
 			var marker := Label.new()
 			marker.theme_type_variation = &"HudLabel"
 			marker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			marker.add_theme_font_size_override("font_size", 15)
-			marker.add_theme_constant_override("outline_size", 6)
+			marker.add_theme_font_size_override("font_size", 13)
+			marker.add_theme_constant_override("outline_size", 5)
 			marker.modulate = Color(0.55, 1.0, 0.65) if site["kind"] == "buoy" else Color(1.0, 0.8, 0.45)
 			waypoints.add_child(marker)
 			_waypoints[id] = marker
@@ -453,7 +501,7 @@ func _update_waypoints() -> void:
 			continue
 		label.visible = true
 		var distance := camera.global_position.distance_to(site["pos"])
-		label.text = "%s\n%d m" % [SITE_NAMES.get(site["kind"], "?"), roundi(distance)]
+		label.text = "%s  %d m" % [SITE_NAMES.get(site["kind"], "?"), roundi(distance)]
 		label.reset_size()
 		var point := camera.unproject_position(pos) - label.size / 2.0
 		label.position = point.clamp(Vector2(8, 8), screen - label.size - Vector2(8, 8))
@@ -466,3 +514,39 @@ func _update_speaking() -> void:
 		var icon: Control = _speaking_icons[id]
 		if is_instance_valid(icon):
 			icon.visible = player != null and player.is_speaking()
+
+
+## Shows or hides the money row, the crew card and the lamp card (see the top of this file).
+func _update_corners(delta: float) -> void:
+	var now := _now()
+	var everything := _paused or not _night or (Input.is_action_pressed("status") and not _typing)
+	details_row.visible = everything or now < _details_until
+	# The crew: the full list, or only the names of the people talking.
+	var full_crew := everything or now < _crew_until
+	crew_title.visible = full_crew
+	var anyone_talking := false
+	for id: int in _crew_rows:
+		var row: Control = _crew_rows[id]
+		var icon: Control = _speaking_icons.get(id)
+		var talking := is_instance_valid(icon) and icon.visible
+		anyone_talking = anyone_talking or talking
+		if is_instance_valid(row):
+			row.visible = full_crew or talking
+	_fade(crew_card, full_crew or anyone_talking, delta)
+	# Shrink to the rows that are shown, keeping the card in the top right corner.
+	crew_card.reset_size()
+	crew_card.position.x = crew_card.get_parent_area_size().x - crew_card.size.x - 16.0
+	# The lamp.
+	var camera := get_viewport().get_camera_3d()
+	var near_lamp := camera != null and camera.global_position.distance_to(Layout.LAMP_POS) < LAMP_NEAR
+	var lamp_matters := _fuel_share < 0.3 or _glass_share < 0.5 or near_lamp or now < _lamp_until
+	_fade(lamp_card, everything or lamp_matters, delta)
+
+
+func _fade(control: Control, wanted: bool, delta: float) -> void:
+	control.modulate.a = move_toward(control.modulate.a, 1.0 if wanted else 0.0, delta * FADE_SPEED)
+	control.visible = control.modulate.a > 0.01
+
+
+func _now() -> float:
+	return Time.get_ticks_msec() / 1000.0

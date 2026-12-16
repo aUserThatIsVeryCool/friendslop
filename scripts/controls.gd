@@ -19,7 +19,8 @@ const ACTIONS := [
 	["move_right", "Move right"], ["jump", "Jump / get out of the boat"], ["sprint", "Sprint"],
 	["grab", "Grab (hold)"], ["throw", "Throw"], ["interact", "Use, repair, get in the boat"],
 	["shove", "Whack / shove"], ["yell", "Yell"], ["push_to_talk", "Push to talk"],
-	["toggle_view", "First / third person"], ["rotate_left", "Turn held item left"],
+	["toggle_view", "First / third person"], ["status", "Show crew, money and lamp (hold)"],
+	["rotate_left", "Turn held item left"],
 	["rotate_right", "Turn held item right"], ["chat", "Chat"], ["start_shift", "Start the night (host)"],
 	["buy_1", "Buy item 1"], ["buy_2", "Buy item 2"], ["buy_3", "Buy item 3"],
 ]
@@ -37,7 +38,7 @@ const PAD_DEFAULTS := {
 	"rotate_left": ["button", JOY_BUTTON_DPAD_DOWN], "rotate_right": ["button", JOY_BUTTON_RIGHT_SHOULDER],
 	"start_shift": ["button", JOY_BUTTON_BACK], "pause": ["button", JOY_BUTTON_START],
 	"buy_1": ["button", JOY_BUTTON_DPAD_LEFT], "buy_2": ["button", JOY_BUTTON_DPAD_UP],
-	"buy_3": ["button", JOY_BUTTON_DPAD_RIGHT],
+	"buy_3": ["button", JOY_BUTTON_DPAD_RIGHT], "status": ["button", JOY_BUTTON_DPAD_UP],
 }
 const PAD_BUTTON_NAMES := {
 	JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y", JOY_BUTTON_BACK: "Back",
@@ -67,6 +68,11 @@ func _ready() -> void:
 	ptt.physical_keycode = KEY_B
 	if InputMap.action_get_events("push_to_talk").is_empty():
 		InputMap.action_add_event("push_to_talk", ptt)
+	_add_action("status", 0.5)
+	var tab := InputEventKey.new()
+	tab.physical_keycode = KEY_TAB
+	if InputMap.action_get_events("status").is_empty():
+		InputMap.action_add_event("status", tab)
 	for action: String in PAD_DEFAULTS:
 		_add_action(action, 0.25 if action.begins_with("look_") else 0.5)
 		if _pad_event(action) == null:
@@ -116,8 +122,6 @@ func key_name(action: String, pad := using_joypad) -> String:
 				key_name("move_back", false), key_name("move_right", false)]
 		"look":
 			return "R Stick" if pad else "Mouse"
-		"climb":
-			return "L Stick" if pad else "%s/%s" % [key_name("move_forward", false), key_name("move_back", false)]
 		"pause":
 			return "Start" if pad else "Esc"
 	if not InputMap.has_action(action):

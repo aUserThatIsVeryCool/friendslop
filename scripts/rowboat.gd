@@ -261,12 +261,13 @@ func _drive(delta: float) -> void:
 func _keep_off_land(pos: Vector3) -> Vector3:
 	var flat := Vector2(pos.x, pos.z)
 	var in_channel := absf(pos.x) < 1.75 and pos.z > 17.6
-	if flat.length() < 16.0 and not in_channel:
+	var keep_out := maxf(Layout.shore_radius(atan2(pos.x, pos.z)) + 1.5, 16.0)
+	if flat.length() < keep_out and not in_channel:
 		if pos.z > 13.0 and absf(pos.x) < 3.2:
 			pos.x = clampf(pos.x, -1.75, 1.75)
 			pos.z = maxf(pos.z, 17.6)
 		else:
-			flat = flat.normalized() * 16.0
+			flat = flat.normalized() * keep_out
 			pos.x = flat.x
 			pos.z = flat.y
 		_velocity *= 0.3

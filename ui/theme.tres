@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=64 format=3]
+[gd_resource type="Theme" load_steps=65 format=3]
 
 [ext_resource type="FontFile" path="res://assets/fonts/Nunito/Nunito-Variable.ttf" id="1_nunito-variable"]
 [ext_resource type="FontFile" path="res://assets/fonts/Lilita_One/LilitaOne-Regular.ttf" id="2_lilitaone-regular"]
@@ -799,6 +799,21 @@ content_margin_top = 12
 content_margin_bottom = 12
 
 [sub_resource type="StyleBoxFlat" id="styleboxflat_55"]
+bg_color = Color(0.04, 0.06, 0.1, 0.55)
+border_width_left = 0
+border_width_top = 0
+border_width_right = 0
+border_width_bottom = 0
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+content_margin_left = 12
+content_margin_right = 12
+content_margin_top = 8
+content_margin_bottom = 8
+
+[sub_resource type="StyleBoxFlat" id="styleboxflat_56"]
 bg_color = Color(0.09, 0.12, 0.19, 0.94)
 border_width_left = 2
 border_width_top = 2
@@ -817,7 +832,7 @@ shadow_color = Color(0, 0, 0, 0.35)
 shadow_size = 6
 shadow_offset = Vector2(0, 3)
 
-[sub_resource type="StyleBoxFlat" id="styleboxflat_56"]
+[sub_resource type="StyleBoxFlat" id="styleboxflat_57"]
 bg_color = Color(0.16, 0.14, 0.12, 0.96)
 border_width_left = 2
 border_width_top = 2
@@ -836,7 +851,7 @@ shadow_color = Color(0, 0, 0, 0.35)
 shadow_size = 10
 shadow_offset = Vector2(0, 3)
 
-[sub_resource type="StyleBoxFlat" id="styleboxflat_57"]
+[sub_resource type="StyleBoxFlat" id="styleboxflat_58"]
 bg_color = Color(0.04, 0.06, 0.1, 0.78)
 border_width_left = 0
 border_width_top = 0
@@ -851,7 +866,7 @@ content_margin_right = 18
 content_margin_top = 7
 content_margin_bottom = 7
 
-[sub_resource type="StyleBoxFlat" id="styleboxflat_58"]
+[sub_resource type="StyleBoxFlat" id="styleboxflat_59"]
 bg_color = Color(0.55, 0.09, 0.06, 0.9)
 border_width_left = 2
 border_width_top = 2
@@ -1027,17 +1042,21 @@ HudValue/colors/font_color = Color(1, 1, 1, 1)
 HudValue/constants/line_spacing = -8
 HudTitle/base_type = &"Label"
 HudTitle/fonts/font = ExtResource("2_lilitaone-regular")
-HudTitle/font_sizes/font_size = 66
+HudTitle/font_sizes/font_size = 50
 HudTitle/colors/font_color = Color(1, 0.8, 0.42, 1)
 HudTitle/colors/font_outline_color = Color(0.07, 0.03, 0.08, 1)
-HudTitle/constants/outline_size = 18
-HudTitle/colors/font_shadow_color = Color(0, 0, 0, 0.5)
-HudTitle/constants/shadow_offset_y = 6
+HudTitle/constants/outline_size = 14
+HudTitle/colors/font_shadow_color = Color(0, 0, 0, 0.45)
+HudTitle/constants/shadow_offset_y = 4
 HudTitle/constants/shadow_offset_x = 0
 HudSubtitle/base_type = &"Label"
-HudSubtitle/fonts/font = SubResource("fontvariation_3")
-HudSubtitle/font_sizes/font_size = 22
-HudSubtitle/constants/outline_size = 9
+HudSubtitle/fonts/font = SubResource("fontvariation_2")
+HudSubtitle/font_sizes/font_size = 18
+HudSubtitle/constants/outline_size = 8
+HudClock/base_type = &"Label"
+HudClock/fonts/font = SubResource("fontvariation_3")
+HudClock/font_sizes/font_size = 22
+HudClock/colors/font_color = Color(1, 1, 1, 1)
 KeyCap/base_type = &"Label"
 KeyCap/fonts/font = SubResource("fontvariation_3")
 KeyCap/font_sizes/font_size = 15
@@ -1045,15 +1064,17 @@ KeyCap/colors/font_color = Color(0.13, 0.09, 0.04, 1)
 KeyCap/styles/normal = SubResource("styleboxflat_52")
 ChatLine/base_type = &"RichTextLabel"
 ChatLine/styles/normal = SubResource("styleboxflat_53")
-ChatLine/font_sizes/normal_font_size = 16
-ChatLine/font_sizes/bold_font_size = 16
+ChatLine/font_sizes/normal_font_size = 15
+ChatLine/font_sizes/bold_font_size = 15
 HudPanel/base_type = &"PanelContainer"
 HudPanel/styles/panel = SubResource("styleboxflat_54")
+HudPanelSmall/base_type = &"PanelContainer"
+HudPanelSmall/styles/panel = SubResource("styleboxflat_55")
 Card/base_type = &"PanelContainer"
-Card/styles/panel = SubResource("styleboxflat_55")
+Card/styles/panel = SubResource("styleboxflat_56")
 CardGlow/base_type = &"PanelContainer"
-CardGlow/styles/panel = SubResource("styleboxflat_56")
+CardGlow/styles/panel = SubResource("styleboxflat_57")
 Pill/base_type = &"PanelContainer"
-Pill/styles/panel = SubResource("styleboxflat_57")
+Pill/styles/panel = SubResource("styleboxflat_58")
 AlertPill/base_type = &"PanelContainer"
-AlertPill/styles/panel = SubResource("styleboxflat_58")
+AlertPill/styles/panel = SubResource("styleboxflat_59")

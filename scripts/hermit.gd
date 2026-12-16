@@ -13,8 +13,8 @@ enum Brain { SWIM, CLIMB_ROCK, WALK, CLIMB_TOWER, TO_GLASS, LATCHED, LOOSE, SINK
 
 const SHELL_MODEL := "res://assets/models/lambis_shell/lambis_shell_1k.gltf"
 const SWIM_SPEED := 1.8
-const WALK_SPEED := 1.1
-const CLIMB_SPEED := 0.8
+const WALK_SPEED := 1.4
+const CLIMB_SPEED := 1.5
 const WALL_GAP := 0.45
 const GLASS_DAMAGE := 0.5  # per second while it clings to the glass
 const RELATCH_TIME := 5.0
@@ -73,15 +73,16 @@ func _think(delta: float) -> void:
 	var outward := Vector3(sin(approach_angle), 0, cos(approach_angle))
 	match brain:
 		Brain.SWIM:
-			var target_radius := Layout.ISLAND_RADIUS + 0.4
+			var target_radius := Layout.shore_radius(approach_angle) + 0.4
 			pos -= outward * minf(SWIM_SPEED * delta, maxf(dist - target_radius, 0.0))
 			pos.y = Ocean.height(pos.x, pos.z) - 0.1
 			if dist <= target_radius + 0.05:
 				brain = Brain.CLIMB_ROCK
 		Brain.CLIMB_ROCK:
 			pos.y += CLIMB_SPEED * 1.4 * delta
-			if pos.y >= Layout.GROUND_Y + 0.3:
-				pos = _on_ring(Layout.ISLAND_RADIUS - 0.4, Layout.GROUND_Y + 0.3)
+			var landing := Layout.shore_point(approach_angle, 0.4)
+			if pos.y >= landing.y + 0.3:
+				pos = landing + Vector3.UP * 0.3
 				brain = Brain.WALK
 		Brain.WALK:
 			var stop_radius := Layout.TOWER_RADIUS_BOTTOM + WALL_GAP

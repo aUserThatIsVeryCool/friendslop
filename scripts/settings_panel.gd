@@ -104,6 +104,8 @@ func _build_look(page: VBoxContainer) -> void:
 		Settings.pad_look_speed = value)
 	_add_toggle(page, "Invert look up/down", Settings.invert_y, func(on: bool) -> void:
 		Settings.invert_y = on)
+	_add_toggle(page, "Camera motion (head bob, shake)", Settings.camera_motion, func(on: bool) -> void:
+		Settings.camera_motion = on)
 
 
 # --- Building blocks --------------------------------------------------------------------------------------

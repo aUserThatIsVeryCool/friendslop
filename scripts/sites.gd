@@ -43,7 +43,7 @@ func add_buoy() -> void:
 	if sites.size() >= MAX_SITES:
 		return
 	var angle := _free_angle()
-	var pos := Vector3(sin(angle), 0, cos(angle)) * randf_range(28.0, 34.0)
+	var pos := Vector3(sin(angle), 0, cos(angle)) * randf_range(32.0, 40.0)
 	var id := _add_site("buoy", pos)
 	var loot := ["oil", "oil", "crate"]
 	if randf() < 0.35:

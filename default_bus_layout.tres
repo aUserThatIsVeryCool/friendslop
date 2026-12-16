@@ -1,7 +1,19 @@
-[gd_resource type="AudioBusLayout" load_steps=2 format=3]
+[gd_resource type="AudioBusLayout" load_steps=4 format=3]
+
+[sub_resource type="AudioEffectReverb" id="room_reverb"]
+resource_name = "Reverb"
+room_size = 0.45
+damping = 0.6
+spread = 0.8
+dry = 1.0
+wet = 0.0
 
 [sub_resource type="AudioEffectCapture" id="mic_capture"]
 buffer_length = 0.5
+
+[sub_resource type="AudioEffectLowPassFilter" id="weather_muffle"]
+resource_name = "LowPassFilter"
+cutoff_hz = 18000.0
 
 [resource]
 bus/1/name = &"Music"
@@ -16,6 +28,8 @@ bus/2/mute = false
 bus/2/bypass_fx = false
 bus/2/volume_db = 0.0
 bus/2/send = &"Master"
+bus/2/effect/0/effect = SubResource("room_reverb")
+bus/2/effect/0/enabled = false
 bus/3/name = &"Voice"
 bus/3/solo = false
 bus/3/mute = false
@@ -30,3 +44,11 @@ bus/4/volume_db = 0.0
 bus/4/send = &"Master"
 bus/4/effect/0/effect = SubResource("mic_capture")
 bus/4/effect/0/enabled = true
+bus/5/name = &"Weather"
+bus/5/solo = false
+bus/5/mute = false
+bus/5/bypass_fx = false
+bus/5/volume_db = 0.0
+bus/5/send = &"SFX"
+bus/5/effect/0/effect = SubResource("weather_muffle")
+bus/5/effect/0/enabled = true

@@ -37,6 +37,6 @@ static func height(x: float, z: float) -> float:
 static func surface(pos: Vector3) -> float:
 	var sea := height(pos.x, pos.z)
 	if flood > 0.0 and pos.y > Layout.GROUND_Y - 1.0 and pos.y < Layout.GROUND_Y + 3.0 \
-			and Layout.flat_distance(pos) < Layout.TOWER_RADIUS_BOTTOM - 0.25:
+			and Layout.flat_distance(pos) < Layout.inner_radius(Layout.GROUND_Y):
 		return maxf(sea, Layout.GROUND_Y + flood)
 	return sea
