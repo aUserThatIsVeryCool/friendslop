@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scripts/hud.gd" id="1_hud"]
 [ext_resource type="Script" path="res://scripts/settings_panel.gd" id="2_settings_panel"]
@@ -41,6 +41,21 @@ content_margin_bottom = 0
 
 [sub_resource type="StyleBoxFlat" id="styleboxflat_3"]
 bg_color = Color(0.56, 0.83, 1, 1)
+border_width_left = 0
+border_width_top = 0
+border_width_right = 0
+border_width_bottom = 0
+corner_radius_top_left = 7
+corner_radius_top_right = 7
+corner_radius_bottom_right = 7
+corner_radius_bottom_left = 7
+content_margin_left = 0
+content_margin_right = 0
+content_margin_top = 0
+content_margin_bottom = 0
+
+[sub_resource type="StyleBoxFlat" id="styleboxflat_4"]
+bg_color = Color(1, 0.42, 0.35, 1)
 border_width_left = 0
 border_width_top = 0
 border_width_right = 0
@@ -363,6 +378,74 @@ theme_override_font_sizes/font_size = 20
 text = "The lamp is out!"
 horizontal_alignment = 1
 layout_mode = 2
+
+[node name="BossPanel" type="PanelContainer" parent="Root"]
+unique_name_in_owner = true
+theme_type_variation = &"HudPanel"
+visible = false
+mouse_filter = 2
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 0
+anchor_right = 0.5
+anchor_bottom = 0
+offset_left = -230
+offset_top = 70
+offset_right = 230
+offset_bottom = 70
+grow_horizontal = 2
+
+[node name="VBox" type="VBoxContainer" parent="Root/BossPanel"]
+theme_override_constants/separation = 5
+layout_mode = 2
+
+[node name="TitleRow" type="HBoxContainer" parent="Root/BossPanel/VBox"]
+theme_override_constants/separation = 8
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Root/BossPanel/VBox/TitleRow"]
+theme_type_variation = &"HeaderSmall"
+theme_override_colors/font_color = Color(1, 0.42, 0.35, 1)
+text = "THE GIANT CRAB"
+layout_mode = 2
+
+[node name="Spacer" type="Control" parent="Root/BossPanel/VBox/TitleRow"]
+size_flags_horizontal = 3
+mouse_filter = 2
+layout_mode = 2
+
+[node name="BossKnockoffs" type="Label" parent="Root/BossPanel/VBox/TitleRow"]
+unique_name_in_owner = true
+theme_type_variation = &"Caption"
+text = "pushed off 0 / 3"
+layout_mode = 2
+
+[node name="BossBar" type="ProgressBar" parent="Root/BossPanel/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 14)
+theme_override_styles/fill = SubResource("styleboxflat_4")
+max_value = 100
+value = 60
+show_percentage = false
+mouse_filter = 2
+layout_mode = 2
+
+[node name="BossHint" type="Label" parent="Root/BossPanel/VBox"]
+unique_name_in_owner = true
+theme_type_variation = &"Caption"
+horizontal_alignment = 1
+text = "Whack it together to push it off the tower!"
+layout_mode = 2
+
+[node name="Waypoints" type="Control" parent="Root"]
+unique_name_in_owner = true
+mouse_filter = 2
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1
+anchor_bottom = 1
+grow_horizontal = 2
+grow_vertical = 2
 
 [node name="PhasePanel" type="PanelContainer" parent="Root"]
 unique_name_in_owner = true
@@ -756,7 +839,7 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="Panel" type="PanelContainer" parent="Root/PauseMenu/Center"]
-custom_minimum_size = Vector2(820, 0)
+custom_minimum_size = Vector2(1000, 0)
 layout_mode = 2
 
 [node name="VBox" type="VBoxContainer" parent="Root/PauseMenu/Center/Panel"]
@@ -794,15 +877,21 @@ theme_type_variation = &"HeaderSmall"
 text = "CONTROLS"
 layout_mode = 2
 
-[node name="ControlsGrid" type="GridContainer" parent="Root/PauseMenu/Center/Panel/VBox/Columns/Controls"]
+[node name="Scroll" type="ScrollContainer" parent="Root/PauseMenu/Center/Panel/VBox/Columns/Controls"]
+custom_minimum_size = Vector2(0, 400)
+horizontal_scroll_mode = 0
+layout_mode = 2
+
+[node name="ControlsGrid" type="GridContainer" parent="Root/PauseMenu/Center/Panel/VBox/Columns/Controls/Scroll"]
 unique_name_in_owner = true
 columns = 2
 theme_override_constants/h_separation = 12
 theme_override_constants/v_separation = 7
+size_flags_horizontal = 3
 layout_mode = 2
 
 [node name="Settings" type="VBoxContainer" parent="Root/PauseMenu/Center/Panel/VBox/Columns"]
-custom_minimum_size = Vector2(300, 0)
+custom_minimum_size = Vector2(440, 0)
 theme_override_constants/separation = 10
 layout_mode = 2
 
@@ -813,6 +902,7 @@ layout_mode = 2
 
 [node name="SettingsPanel" type="VBoxContainer" parent="Root/PauseMenu/Center/Panel/VBox/Columns/Settings"]
 script = ExtResource("2_settings_panel")
+size_flags_vertical = 3
 layout_mode = 2
 
 [node name="Sep" type="HSeparator" parent="Root/PauseMenu/Center/Panel/VBox"]

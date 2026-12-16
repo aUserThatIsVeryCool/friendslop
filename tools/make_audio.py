@@ -143,3 +143,36 @@ music("Light Sting.mp3", "music/sting_dawn.ogg", q=3)
 music("Der Kleber Sting.mp3", "music/sting_fired.ogg", q=3)
 music("Danse Macabre - Big Hit 1.mp3", "music/sting_lamp_out.ogg", q=3)
 music("Loping Sting.mp3", "music/sting_new_season.ogg", q=3)
+
+# ---------- season update: gulls, fire, generator, waves, eels, boss, creaks ----------
+# Freesound (CC0): gull calls by Joker313, poodaddy69, Vurca, nigelcoop; steam by Ekrcoaster;
+# the fire loop is a crossfaded loop of "log fire" by TheWoodlandNomad. Everything else: CC0 packs above.
+for i, (src, start, dur) in enumerate([("fs2/fs683400_Joker313.mp3", 0.95, 0.75), ("fs2/fs683400_Joker313.mp3", 2.65, 0.85),
+                                       ("fs2/fs683400_Joker313.mp3", 3.55, 0.85), ("fs2/fs496203_poodaddy69.mp3", 0.45, 1.05)]):
+    one(src, f"sfx/gull_{i + 1}.ogg", -3.0, start=start, dur=dur, fin=0.01, fout=0.12)
+one("fs2/fs73497_nigelcoop.mp3", "sfx/gull_scared.ogg", -2.0, dur=2.2, fout=0.4)
+one("fs2/fs318092_Vurca.mp3", "sfx/gull_long.ogg", -3.0, start=2.0, dur=6.0, fin=0.3, fout=1.5, trim=False)
+one("fs2/fs666290_Ekrcoaster.mp3", "sfx/douse.ogg", -2.0, dur=2.6, fout=1.2)
+one("x_water-splash-slime-sfx/loop_water_01.ogg", "sfx/fill.ogg", -6.0, dur=1.0, fin=0.05, fout=0.4, trim=False)
+for i in range(1, 4):
+    one(f"x_RPGsounds_Kenney/OGG/creak{i}.ogg", f"sfx/creak_{i}.ogg", -3.0)
+one("x_100-CC0-SFX_0/machine_02.ogg", "sfx/generator_fail.ogg", -2.0)
+one("x_100-CC0-SFX_0/explosion.ogg", "sfx/explosion.ogg", -1.0)
+one("x_80-CC0-creature-SFX_0/roar_02.ogg", "sfx/boss_roar.ogg", -1.0)
+one("x_100-CC0-SFX_0/slam_02.ogg", "sfx/boss_slam.ogg", -1.0)
+one("x_80-CC0-creature-SFX_0/monster_02.ogg", "sfx/eel_hiss.ogg", -3.0)
+one("x_water-splash-slime-sfx/splash_01.ogg", "sfx/big_splash.ogg", -1.0)
+one("x_water-splash-slime-sfx/bubble_02.ogg", "sfx/bubbles.ogg", -5.0)
+one("x_water-splash-slime-sfx/splash_12.ogg", "sfx/row.ogg", -8.0)
+one("x_100-CC0-SFX_0/metal_05.ogg", "sfx/clang.ogg", -3.0)
+one("x_100-CC0-SFX_0/tools_02.ogg", "sfx/scrape.ogg", -5.0)
+one("x_sfx_100_v2/sfx100v2_air_02.ogg", "sfx/ignite.ogg", -3.0)
+crash = norm(load("wave_01_cc0-18363__jasinski__alkaibeach.flac", 1), -2.0)
+splash = norm(load("x_water-splash-slime-sfx/splash_02.ogg", 1), -4.0)
+crash = mix_at(len(crash) / RATE, [(crash, 0.0), (splash, 0.0)], 1)
+save(norm(fade(crash, 0.0, 0.8), -1.0), "sfx/wave_crash.ogg", 4)
+fire = load("fs2/fire_woodlandnomad_363092_loop.wav", 1)
+save(norm(fire, -3.0), "ambience/fire_loop.ogg", 3)
+save(norm(load("x_sfx_100_v2/sfx100v2_loop_machine_01.ogg", 1), -4.0), "ambience/generator_loop.ogg", 3)
+alarm = load("x_sfx_loops/alarm_01.ogg", 1)
+save(norm(alarm, -3.0), "ambience/alarm_loop.ogg", 4)

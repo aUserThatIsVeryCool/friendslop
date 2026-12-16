@@ -6,6 +6,9 @@ extends CharacterBody3D
 ## "multiplayer authority"). The position is shared with everyone else through
 ## the MultiplayerSynchronizer in player.tscn, and smoothed on their screens.
 ## The animation state is shared too, so everyone sees the same walk, jump or swim.
+##
+## Voice chat: your microphone (voice.gd) sends short packets through your keeper; everyone
+## else hears them from your keeper's position: louder up close, muffled through walls.
 
 enum Anim { IDLE, WALK, RUN, JUMP, FALL, CLIMB, SWIM }
 
@@ -32,6 +35,11 @@ const YELL_COOLDOWN := 0.6
 const INTERACT_COOLDOWN := 0.35
 const PUSH_INTERVAL := 0.1
 const PUSH_IMPULSE := 6.0
+## Radians per second at full stick.
+const PAD_LOOK_SPEED := 3.2
+const REPAIR_TICK := 0.2
+const BOAT_INPUT_INTERVAL := 0.05
+const VOICE_RANGE := 45.0
 
 var peer_id := 1
 var player_name := "Keeper"
@@ -66,7 +74,18 @@ var _last_yaw := 0.0
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _hud: Hud
 var _game: Node
+var _boat: Rowboat
 var _own_meshes: Array[GeometryInstance3D] = []
+var _repair_timer := 0.0
+var _boat_input_timer := 0.0
+## After climbing out of the boat, ignore the (slightly late) seat list for a moment.
+var _left_boat_time := -10.0
+var _was_in_boat := false
+# Voice chat (other keepers' voices, played at their keeper).
+var _voice_out: AudioStreamPlayer3D
+var _voice_playback: AudioStreamGeneratorPlayback
+var _speaking_left := 0.0
+var _occlusion_timer := 0.0
 
 @onready var head: Node3D = $Head
 @onready var camera: Camera3D = $Head/Camera3D
@@ -86,6 +105,7 @@ func _ready() -> void:
 	add_to_group("players")
 	_hud = get_tree().get_first_node_in_group("hud")
 	_game = get_tree().get_first_node_in_group("game")
+	_boat = get_tree().get_first_node_in_group("boat")
 	skin.set_body_tint(player_color)
 	skin.footstep.connect(_on_footstep)
 	_dress_up()
@@ -188,20 +208,22 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var sensitivity := MOUSE_SENSITIVITY * Settings.mouse_sensitivity
-		rotate_y(-event.relative.x * sensitivity)
-		head.rotation.x = clampf(head.rotation.x - event.relative.y * sensitivity, -1.45, 1.45)
+		_look(event.relative.x * sensitivity, event.relative.y * sensitivity)
 		return
 	if event.is_action_released("grab"):
 		_drop()
 		return
-	if event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+	var wakes_up := (event is InputEventMouseButton or event is InputEventJoypadButton) and event.is_pressed()
+	if wakes_up and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		if _hud == null or not _hud.blocks_input():
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 			get_viewport().set_input_as_handled()
 		return
 	if not _can_act():
 		return
-	if event.is_action_pressed("grab"):
+	if event.is_action_pressed("jump") and in_boat():
+		leave_boat()
+	elif event.is_action_pressed("grab"):
 		_try_grab()
 	elif event.is_action_pressed("throw"):
 		_throw()
@@ -218,6 +240,14 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("toggle_view"):
 		third_person = not third_person
 		_apply_view()
+
+
+## Turn the view (mouse or right stick). Positive x = right, positive y = down.
+func _look(x: float, y: float) -> void:
+	if Settings.invert_y:
+		y = -y
+	rotate_y(-x)
+	head.rotation.x = clampf(head.rotation.x - y, -1.45, 1.45)
 
 
 func _can_act() -> bool:
@@ -239,8 +269,19 @@ func _process(delta: float) -> void:
 	var turn := angle_difference(_last_yaw, rotation.y) / maxf(delta, 0.001)
 	_last_yaw = rotation.y
 	skin.tilt = move_toward(skin.tilt, clampf(-turn * 0.12, -0.8, 0.8), 3.0 * delta)
-	if is_local() and third_person:
-		_place_third_person_camera()
+	if is_local():
+		if _can_act():
+			var stick := Input.get_vector("look_left", "look_right", "look_up", "look_down")
+			if stick != Vector2.ZERO:
+				stick *= stick.length()  # gentle near the middle, fast at the edge
+				var speed := PAD_LOOK_SPEED * Settings.pad_look_speed * delta
+				_look(stick.x * speed, stick.y * speed)
+		if third_person:
+			_place_third_person_camera()
+	else:
+		_update_voice(delta)
+	var speaking := is_speaking()
+	name_label.outline_modulate = Color(0.15, 0.55, 0.25) if speaking else Color(0, 0, 0)
 
 
 ## Behind the shoulder, pulled closer when a wall is in the way.
@@ -260,7 +301,10 @@ func _place_third_person_camera() -> void:
 func _physics_process(delta: float) -> void:
 	if not is_local():
 		var t := 1.0 - exp(-18.0 * delta)
-		global_position = global_position.lerp(sync_pos, t)
+		if in_boat():
+			global_position = _boat.seat_transform(_boat.seat_of(peer_id)).origin
+		else:
+			global_position = global_position.lerp(sync_pos, t)
 		rotation.y = lerp_angle(rotation.y, sync_yaw, t)
 		head.rotation.x = lerp_angle(head.rotation.x, sync_pitch, t)
 		return
@@ -274,6 +318,15 @@ func _physics_process(delta: float) -> void:
 	if held_prop != null and not is_instance_valid(held_prop):
 		held_prop = null
 
+	if in_boat():
+		_ride_boat(delta)
+		return
+	if _was_in_boat:
+		_was_in_boat = false
+		if _boat != null:
+			ray.remove_exception(_boat.body)
+	_hold_to_repair(delta)
+
 	var input_dir := Vector2.ZERO
 	var sprinting := false
 	var jump := false
@@ -283,13 +336,15 @@ func _physics_process(delta: float) -> void:
 		jump = Input.is_action_just_pressed("jump")
 
 	var ladder := _current_ladder()
-	var water_y := Ocean.height(global_position.x, global_position.z)
+	var water_y := Ocean.surface(global_position)
 	var swimming := global_position.y < water_y - 0.9
 	var climbing := ladder != null and (input_dir.y != 0.0 or not is_on_floor())
 
 	var speed := SPRINT_SPEED if sprinting else WALK_SPEED
 	if swimming:
 		speed = SWIM_SPEED
+	elif water_y > global_position.y + 0.3:
+		speed *= 0.6  # wading through the flooded ground floor
 	if held_prop != null:
 		speed *= CARRY_SPEED_FACTOR
 	var wish := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized() * speed
@@ -341,6 +396,62 @@ func _physics_process(delta: float) -> void:
 	sync_climbing = climbing
 	sync_anim = _pick_anim(climbing, swimming)
 	_update_hint()
+
+
+# --- The rowboat --------------------------------------------------------------------------------------
+
+func in_boat() -> bool:
+	if _boat == null or _boat.seat_of(peer_id) < 0:
+		return false
+	return not is_local() or Time.get_ticks_msec() / 1000.0 - _left_boat_time > 0.6
+
+
+## Sitting in the boat: ride along. The rower's keys steer it (the host moves the boat).
+func _ride_boat(delta: float) -> void:
+	if not _was_in_boat:
+		_was_in_boat = true
+		_drop()
+		ray.add_exception(_boat.body)
+	var seat := _boat.seat_of(peer_id)
+	global_position = _boat.seat_transform(seat).origin
+	velocity = Vector3.ZERO
+	if seat == 0:
+		_boat_input_timer -= delta
+		if _boat_input_timer <= 0.0:
+			_boat_input_timer = BOAT_INPUT_INTERVAL
+			var input_dir := Vector2.ZERO
+			if _can_act() and _stun <= 0.0:
+				input_dir = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+			_boat.send_input.rpc_id(1, -input_dir.y, input_dir.x)
+	sync_pos = global_position
+	sync_yaw = rotation.y
+	sync_pitch = head.rotation.x
+	sync_climbing = false
+	sync_anim = Anim.IDLE
+	_update_hint()
+
+
+## Climb out (onto the jetty or the cove ramp when the boat is close, else into the water).
+func leave_boat(to_landing := true) -> void:
+	if not in_boat():
+		return
+	_boat.request_leave.rpc_id(1)
+	_left_boat_time = Time.get_ticks_msec() / 1000.0
+	_was_in_boat = false
+	ray.remove_exception(_boat.body)
+	if to_landing:
+		global_position = _boat.landing_point()
+		velocity = Vector3.ZERO
+
+
+## Holding [E] at the broken generator fixes it bit by bit (with friends it goes faster).
+func _hold_to_repair(delta: float) -> void:
+	_repair_timer -= delta
+	if _repair_timer > 0.0 or _game == null or not _can_act():
+		return
+	if Input.is_action_pressed("interact") and _station_in_reach() == "generator" and not _game.hazards.generator_ok:
+		_repair_timer = REPAIR_TICK
+		_game.request_interact.rpc_id(1, "generator")
 
 
 func _pick_anim(climbing: bool, swimming: bool) -> Anim:
@@ -474,14 +585,26 @@ func server_dropped_item() -> void:
 func interact() -> void:
 	if _interact_cooldown > 0.0 or _game == null:
 		return
+	if in_boat():
+		_interact_cooldown = INTERACT_COOLDOWN
+		if _boat.nearest_haulable() != null:
+			_boat.request_haul.rpc_id(1)
+		else:
+			leave_boat()
+		return
 	var station := _station_in_reach()
-	if station.is_empty():
+	if station.is_empty() or station == "generator":  # (the generator is held down, see _hold_to_repair)
 		return
 	_interact_cooldown = INTERACT_COOLDOWN
-	_game.request_interact.rpc_id(1, station)
+	if station == "boat":
+		_boat.request_board.rpc_id(1)
+	else:
+		_game.request_interact.rpc_id(1, station)
 
 
 func _station_in_reach() -> String:
+	if _holding_water() and _game.hazards.fire_near(global_position):
+		return "douse"
 	var target := ray.get_collider()
 	if target != null and target.has_meta("station"):
 		return target.get_meta("station")
@@ -489,7 +612,14 @@ func _station_in_reach() -> String:
 		return "lamp"
 	if global_position.distance_to(Layout.HORN_POS) < 2.2:
 		return "horn"
+	if global_position.distance_to(Layout.GENERATOR_POS) < 1.5:
+		return "generator"
 	return ""
+
+
+func _holding_water() -> bool:
+	return held_prop != null and is_instance_valid(held_prop) and held_prop.kind == "bucket" and held_prop.water \
+		and _game != null
 
 
 # --- Shoving keepers and whacking creatures -----------------------------------------------------------
@@ -498,7 +628,7 @@ func shove() -> void:
 	if _shove_cooldown > 0.0:
 		return
 	var target := ray.get_collider()
-	if target == null or target.global_position.distance_to(global_position) > SHOVE_RANGE:
+	if target == null or ray.get_collision_point().distance_to(head.global_position) > SHOVE_RANGE + 0.4:
 		return
 	var direction := -head.global_basis.z
 	direction.y = 0.0
@@ -506,7 +636,7 @@ func shove() -> void:
 	if target is Player:
 		_shove_cooldown = SHOVE_COOLDOWN
 		target.receive_shove.rpc(direction * SHOVE_FORCE + Vector3.UP * 3.5)
-	elif target is Brineling:
+	elif target.has_method("request_hit"):  # creatures (crabs, gulls, eels, the boss, hermit shells)
 		_shove_cooldown = SHOVE_COOLDOWN
 		target.request_hit.rpc_id(1, direction)
 
@@ -519,6 +649,8 @@ func receive_shove(impulse: Vector3) -> void:
 	skin.ragdoll = true
 	_ragdoll_left = RAGDOLL_TIME
 	if is_local():
+		if in_boat():
+			leave_boat(false)  # knocked out of the boat
 		velocity = impulse.limit_length(15.0)
 		_stun = 0.5
 		_drop()
@@ -533,6 +665,8 @@ func _try_yell() -> void:
 
 @rpc("authority", "call_local", "unreliable")
 func yell() -> void:
+	if multiplayer.is_server() and _game != null:
+		_game.on_keeper_yelled(self)  # scares seagulls
 	if not Sfx.quitting:
 		voice.play()
 	_squash(0.8)
@@ -547,39 +681,155 @@ func _squash(amount := 0.8) -> void:
 	tween.tween_property(skin, "squash_and_stretch", 1.0, 0.16)
 
 
+# --- Voice chat ----------------------------------------------------------------------------------------
+
+## Called by the Voice autoload with a packet from our microphone.
+func send_voice(data: PackedByteArray) -> void:
+	if is_local() and Network.is_online():
+		_voice_packet.rpc(data)
+	_speaking_left = 0.25
+
+
+## Everyone else: a packet of this keeper's voice (channel 2, so it never waits behind game data).
+@rpc("authority", "call_remote", "unreliable_ordered", 2)
+func _voice_packet(data: PackedByteArray) -> void:
+	if data.size() > Voice.PACKET_SAMPLES * 2:
+		return
+	if _voice_out == null:
+		_make_voice_player()
+	if not _voice_out.playing:
+		_voice_out.play()
+		_voice_playback = _voice_out.get_stream_playback()
+	var samples := Voice.decode(data)
+	if _voice_playback.get_frames_available() < samples.size():
+		return  # falling behind: skip a packet rather than build up a delay
+	var frames := PackedVector2Array()
+	frames.resize(samples.size())
+	for i in samples.size():
+		frames[i] = Vector2(samples[i], samples[i])
+	_voice_playback.push_buffer(frames)
+	_speaking_left = 0.3
+
+
+func _make_voice_player() -> void:
+	var stream := AudioStreamGenerator.new()
+	stream.mix_rate = Voice.RATE
+	stream.buffer_length = 0.4
+	_voice_out = AudioStreamPlayer3D.new()
+	_voice_out.name = "VoiceChat"
+	_voice_out.stream = stream
+	_voice_out.bus = &"Voice"
+	_voice_out.unit_size = 4.0
+	_voice_out.max_distance = VOICE_RANGE
+	_voice_out.attenuation_filter_cutoff_hz = 20500.0
+	_voice_out.position = Vector3(0, 1.5, 0)
+	add_child(_voice_out)
+
+
+## Muffle the voice when a wall is between us and the listener.
+func _update_voice(delta: float) -> void:
+	_speaking_left -= delta
+	if _voice_out == null:
+		return
+	_occlusion_timer -= delta
+	if _occlusion_timer > 0.0:
+		return
+	_occlusion_timer = 0.15
+	var listener := get_viewport().get_camera_3d()
+	if listener == null:
+		return
+	var query := PhysicsRayQueryParameters3D.create(_voice_out.global_position, listener.global_position, 1)
+	var blocked := not get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+	_voice_out.attenuation_filter_cutoff_hz = 1200.0 if blocked else 20500.0
+	_voice_out.volume_db = -6.0 if blocked else 0.0
+
+
+## True while this keeper talks (for the speaking icons).
+func is_speaking() -> bool:
+	if is_local():
+		return Voice.transmitting
+	return _speaking_left > 0.0
+
+
 # --- HUD hint ------------------------------------------------------------------------------------------
 
+## The hint at the bottom of the screen. {action} tokens become the player's own keys (hud.gd).
 func _update_hint() -> void:
 	if _hud == null:
 		return
-	var text := ""
+	_hud.set_hint(_hint_text())
+
+
+func _hint_text() -> String:
+	if in_boat():
+		var haul := _boat.nearest_haulable()
+		var parts: PackedStringArray = []
+		if _boat.seat_of(peer_id) == 0:
+			parts.append("{move} Row")
+		else:
+			parts.append("Riding along")
+		if haul != null:
+			parts.append("{interact} Haul in the %s" % haul.display_name)
+		parts.append("{jump} Get out")
+		parts.append("Cargo %d/%d" % [_boat.cargo_count(), Rowboat.CARGO.size()])
+		return "   ".join(parts)
 	var station := _station_in_reach()
-	if station == "lamp" and _game != null:
-		text = _game.lamp_hint(held_prop)
-	elif station == "horn":
-		text = "[E] Sound the fog horn"
-	elif held_prop != null:
-		text = "Carrying %s (%d/%d keepers)   [RMB] Throw" % [
+	match station:
+		"douse":
+			return "{interact} Throw the water on the fire!"
+		"lamp":
+			return _game.lamp_hint(held_prop) if _game != null else ""
+		"horn":
+			return "{interact} Sound the fog horn"
+		"generator":
+			if _game.hazards.generator_ok:
+				return "The generator turns the lamp's lens. It's running fine."
+			if _game.hazards.flood > 0.4:
+				return "The generator is under water! Wait for the flood to drain."
+			return "Hold {interact} to fix the generator (%d%%)   more keepers = faster" % roundi(_game.hazards.generator_fix * 100.0)
+		"rain_barrel":
+			if held_prop != null and is_instance_valid(held_prop) and held_prop.kind == "bucket" and not held_prop.water:
+				return "{interact} Fill the bucket from the rain barrel"
+			return "The rain barrel. Fill a bucket here to fight fires."
+		"boat":
+			if _boat.free_seats() == 0:
+				return "The rowboat is full."
+			var role := "row" if _boat.seats[0] == 0 else "ride along"
+			return "{interact} Get in the rowboat and %s" % role
+	if held_prop != null and is_instance_valid(held_prop):
+		var carrying := "Carrying %s (%d/%d keepers)   {throw} Throw" % [
 			held_prop.display_name, held_prop.holder_count, held_prop.keepers_needed()]
-		if held_prop.fuel > 0.0:
-			text += "   Bring it to the lamp!"
+		if held_prop is Hermit:
+			carrying += "   Throw it into the sea!"
+		elif held_prop.kind == "bucket":
+			carrying += "   Full of water: find the fire!" if held_prop.water else "   Dip it in the sea or fill it at the rain barrel."
+		elif held_prop.fuel > 0.0:
+			carrying += "   Bring it to the lamp!"
 		elif held_prop.value > 0:
-			text += "   Bring it to the storage room!"
-	else:
-		var target := ray.get_collider()
-		if target is Prop:
-			var prop := target as Prop
-			text = "[LMB] Grab %s   %d kg" % [prop.display_name, roundi(prop.mass)]
-			if prop.fuel > 0.0:
-				text += "   (lamp oil +%d)" % roundi(prop.fuel)
-			if prop.value > 0:
-				text += "   (salvage $%d)" % prop.value
-			if prop.keepers_needed() > 1:
-				text += "   needs %d keepers" % prop.keepers_needed()
-		elif target is Brineling and target.global_position.distance_to(global_position) <= SHOVE_RANGE:
-			text = "[F] Whack it!"
-		elif target is Player and target.global_position.distance_to(global_position) <= SHOVE_RANGE:
-			text = "[F] Shove %s" % target.player_name
-	if _current_ladder() != null:
-		text = "[W/S] Climb the ladder" if text.is_empty() else text
-	_hud.set_hint(text)
+			carrying += "   Bring it to the storage room!"
+		return carrying
+	var target := ray.get_collider()
+	var close := target != null and ray.get_collision_point().distance_to(head.global_position) <= SHOVE_RANGE + 0.4
+	var text := ""
+	if target is Hermit:
+		text = "{grab} Grab the hermit crab: it takes two keepers to pry it off!"
+	elif target is Prop:
+		var prop := target as Prop
+		text = "{grab} Grab %s   %d kg" % [prop.display_name, roundi(prop.mass)]
+		if prop.fuel > 0.0:
+			text += "   (lamp oil +%d)" % roundi(prop.fuel)
+		if prop.value > 0:
+			text += "   (salvage $%d)" % prop.value
+		if prop.keepers_needed() > 1:
+			text += "   needs %d keepers" % prop.keepers_needed()
+	elif target is Boss and close:
+		var boss := target as Boss
+		text = "{shove} Push the giant crab off! (%d%%)" % roundi(boss.push / boss.push_goal * 100.0) \
+			if boss.state == Boss.State.ATTACK else "{shove} Whack it!"
+	elif target is Player and close:
+		text = "{shove} Shove %s" % target.player_name
+	elif target != null and target.has_method("request_hit") and close:
+		text = "{shove} Whack it!"
+	if text.is_empty() and _current_ladder() != null:
+		text = "{climb} Climb the ladder"
+	return text

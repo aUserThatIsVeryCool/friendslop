@@ -5,13 +5,19 @@ extends Node3D
 ## The host runs everything (fuel, ships, creatures, weather, money) and sends a
 ## short summary to everyone 5 times a second. The loop:
 ##   LOBBY -> NIGHT (keep the light on until dawn) -> DAWN (shop) -> NIGHT 2 -> ...
-## Three shipwrecks in one night and the crew is FIRED: the run starts over.
+## A season has 7 nights (see season.gd); each night adds something new, and on the last
+## night the giant crab comes. Survive it and the season is WON.
+## Three shipwrecks in one night and the crew is FIRED: the season starts over.
 
-enum Phase { LOBBY, NIGHT, DAWN, FIRED }
+enum Phase { LOBBY, NIGHT, DAWN, FIRED, WON }
 
 const PLAYER_SCENE := preload("res://scenes/player.tscn")
 const PROP_SCENE := preload("res://scenes/prop.tscn")
+const HERMIT_SCENE := preload("res://scenes/hermit.tscn")
 const CREATURE_SCENE := preload("res://scenes/creature.tscn")
+const BOSS_SCENE := preload("res://scenes/boss.tscn")
+const GULL_SCENE := preload("res://scenes/gull.tscn")
+const EEL_SCENE := preload("res://scenes/eel.tscn")
 const SHIP_SCENE := preload("res://scenes/ship.tscn")
 
 const NIGHT_LENGTH := 240.0
@@ -29,6 +35,13 @@ const MAX_PROPS := 70
 const MAX_CREATURES := 14
 const STATE_INTERVAL := 0.2
 const SUPPLY_DROP_POINT := Vector3(0, 1.0, 31.0)
+const BOSS_REWARD := 400
+## Where eels lurk: by the jetty and on the other side of the cove.
+const EEL_HOMES := [Vector3(7.0, -1.4, 13.5), Vector3(-4.2, -1.4, 18.5)]
+const MAX_HERMITS := 3
+const BUCKETS := 2
+## The night can't end while the giant crab is still around (the clock waits here).
+const BOSS_HOLD_TIME := NIGHT_LENGTH - 21.0
 
 ## The dawn shop. Each upgrade can be bought up to "max" times; the price goes up each time.
 const UPGRADES := {
@@ -40,6 +53,8 @@ const UPGRADES := {
 	"fast_motor": {"name": "Fast Lens Motor", "text": "The beams sweep around 30% faster.", "cost": 125, "max": 2},
 	"sea_legs": {"name": "Sea Legs", "text": "Keepers get blown around much less.", "cost": 100, "max": 1},
 	"big_horn": {"name": "Big Horn", "text": "One horn blast guides ships 4 s longer.", "cost": 125, "max": 1},
+	"sturdy_generator": {"name": "Toolbox", "text": "Fixing the generator goes 75% faster.", "cost": 125, "max": 1},
+	"fast_oars": {"name": "Long Oars", "text": "The rowboat goes 25% faster.", "cost": 100, "max": 2},
 }
 
 # --- Shared state: the host's copy is the real one, everyone else gets updates. ---
@@ -53,6 +68,11 @@ var wrecks := 0
 var ships_saved := 0
 var night_earned := 0
 var nights_survived := 0
+## This season so far.
+var season_saved := 0
+var season_wrecks := 0
+var season_earned := 0
+var boss_beaten := false
 var storm := 0.15
 var fog := 0.0
 var dawn := 0.35
@@ -83,6 +103,10 @@ var _wind_angle := 0.0
 var _housekeeping_timer := 0.0
 var _glass_was_broken := false
 var _fuel_warned := false
+## Tonight's events from the season plan: [time, kind], sorted by time.
+var _events: Array = []
+var _boss_spawned := false
+var _boss_hold_told := false
 
 @onready var players_root: Node3D = $Players
 @onready var props_root: Node3D = $Props
@@ -96,6 +120,9 @@ var _fuel_warned := false
 @onready var lamp: Node3D = $Tower/Lamp
 @onready var weather: Node3D = $Weather
 @onready var hud: Hud = $HUD
+@onready var hazards: Hazards = $Hazards
+@onready var sites: Sites = $Sites
+@onready var boat: Rowboat = $Rowboat
 
 
 func _ready() -> void:
@@ -113,6 +140,7 @@ func _ready() -> void:
 		for id: int in Network.players:
 			_on_player_registered(id)
 		_restock_oil(5, true)
+		_restock_buckets()
 		_wind_angle = randf() * TAU
 	hud.update_state(self)
 
@@ -173,11 +201,23 @@ func fog_is_thick() -> bool:
 	return fog > 0.5
 
 
+## How fast the lens turns right now (it stops when the generator is broken).
+func lens_speed() -> float:
+	return beam_speed() if hazards.generator_ok else 0.0
+
+
 ## Ships need the lamp normally, but in thick fog only the horn helps.
-func ship_can_see_light() -> bool:
+## When the generator is broken the lens is stuck: only ships the beams point at see the light.
+func ship_can_see_light(pos: Vector3) -> bool:
 	if fog_is_thick():
 		return horn_left > 0.0
-	return lamp_lit()
+	if not lamp_lit():
+		return false
+	if hazards.generator_ok:
+		return true
+	var offset := pos - Layout.LAMP_POS
+	var yaw := atan2(-offset.x, -offset.z)
+	return absf(angle_difference(yaw, beam_angle)) < 0.5 or absf(angle_difference(yaw, beam_angle + PI)) < 0.5
 
 
 ## Is a point lit by one of the two sweeping beams?
@@ -196,9 +236,9 @@ func is_in_beam(pos: Vector3) -> bool:
 ## Text shown when a keeper stands at the lamp.
 func lamp_hint(held: Prop) -> String:
 	if held != null and is_instance_valid(held) and held.fuel > 0.0:
-		return "[E] Pour the oil into the lamp (+%d)" % roundi(held.fuel)
+		return "{interact} Pour the oil into the lamp (+%d)" % roundi(held.fuel)
 	if glass < glass_max():
-		return "[E] Repair the lamp glass (%d%%)" % roundi(glass / glass_max() * 100.0)
+		return "{interact} Repair the lamp glass (%d%%)" % roundi(glass / glass_max() * 100.0)
 	return "The lamp: oil %d%%. Bring more oil cans up here!" % roundi(fuel / fuel_max() * 100.0)
 
 
@@ -210,17 +250,55 @@ func damage_glass(amount: float) -> void:
 	glass = maxf(0.0, glass - amount * (1.0 if level("thick_glass") == 0 else 0.85))
 	if glass <= 0.0 and not _glass_was_broken:
 		_glass_was_broken = true
-		_announce.rpc("THE GLASS IS SMASHED!", "The wind blew the lamp out. Chase the creatures off and repair it [E].", "crash")
+		_announce.rpc("THE GLASS IS SMASHED!", "The wind blew the lamp out. Chase the creatures off and repair it {interact}.", "crash")
 
 
-func creature_defeated(_creature: Node) -> void:
-	pass  # (Room for a bounty later.)
+func creature_defeated(creature: Node) -> void:
+	if creature is Hermit:
+		Network.system_message("The hermit crab sank back into the deep.")
+
+
+func boss_reached_top() -> void:
+	_announce.rpc("THE GIANT CRAB IS ON THE GALLERY!",
+		"Everyone up to the lamp! Whack it {shove} together (or throw heavy things) to push it off!", "lamp_out")
+
+
+func boss_pushed_off(count: int, total: int) -> void:
+	if count < total:
+		_announce.rpc("PUSHED OFF!  (%d/%d)" % [count, total], "It fell into the sea... and it's coming back, angrier.", "crash")
+
+
+func boss_defeated() -> void:
+	boss_beaten = true
+	money += BOSS_REWARD
+	night_earned += BOSS_REWARD
+	season_earned += BOSS_REWARD
+	_announce.rpc("THE GIANT CRAB IS BEATEN!", "It sinks into the deep. The Lighthouse Authority pays a $%d bonus!" % BOSS_REWARD, "win")
+	_send_state()
+
+
+## Host: a keeper yelled. Seagulls nearby get scared and drop what they carry.
+func on_keeper_yelled(player: Node3D) -> void:
+	for gull: Gull in get_tree().get_nodes_in_group("gulls"):
+		if gull.global_position.distance_to(player.global_position) < Gull.SCARE_RANGE:
+			gull.scare()
+
+
+## Everyone: a rogue wave hits the island.
+@rpc("authority", "call_local", "reliable")
+func rogue_wave_hit(travel: Vector3) -> void:
+	Sfx.play_ui("wave_crash", 2.0)
+	var me := get_player(multiplayer.get_unique_id())
+	if me != null and not Layout.is_sheltered(me.global_position + Vector3.UP * 0.5) and boat.seat_of(me.peer_id) < 0:
+		me.receive_shove(travel * 9.0 + Vector3.UP * 4.5)
 
 
 func ship_passed(ship: Ship) -> void:
 	ships_saved += 1
+	season_saved += 1
 	money += SHIP_REWARD
 	night_earned += SHIP_REWARD
+	season_earned += SHIP_REWARD
 	_play_at.rpc(ship.global_position, "ship_bell", 0.0)
 	Network.system_message("A ship passed the reef safely. The Authority pays $%d." % SHIP_REWARD)
 
@@ -229,18 +307,22 @@ func ship_wrecked(ship: Ship) -> void:
 	if phase != Phase.NIGHT:
 		return
 	wrecks += 1
+	season_wrecks += 1
 	_play_at.rpc(ship.global_position, "wreck", 10.0)
-	for i in randi_range(4, 6):
+	# Light things drift toward the cove; the valuables stay at the wreck.
+	for i in randi_range(2, 4):
 		var offset := Vector3(randf_range(-3, 3), 1.0 + i * 0.4, randf_range(-3, 3))
-		_spawn_prop(Items.WRECK_LOOT.pick_random(), ship.global_position + offset, randf() * TAU)
+		spawn_prop(["crate", "crate", "oil", "bottle", "lifebuoy"].pick_random(), ship.global_position + offset, randf() * TAU)
+	sites.add_wreck(ship.global_position)
 	if wrecks >= MAX_WRECKS:
 		_fire_crew()
 	else:
 		_announce.rpc("SHIPWRECK!  (%d/%d)" % [wrecks, MAX_WRECKS],
-			"Its cargo is drifting toward the cove. Salvage it for money!", "lamp_out")
+			"Some cargo drifts toward the cove. The treasure lies at the wreck to the %s: row out for it!" \
+			% Layout.compass(ship.global_position), "lamp_out")
 
 
-## Someone pressed [E] at the lamp or the horn.
+## Someone pressed [E] at a station: the lamp, the horn, the generator, the rain barrel, or near a fire.
 @rpc("any_peer", "call_local", "reliable")
 func request_interact(station: String) -> void:
 	if not multiplayer.is_server():
@@ -274,6 +356,19 @@ func request_interact(station: String) -> void:
 			horn_left = horn_duration()
 			_play_at.rpc(Layout.HORN_POS, "horn", 8.0)
 			_send_state()
+		"generator":
+			if player.global_position.distance_to(Layout.GENERATOR_POS) < 3.0:
+				hazards.repair(id)
+		"rain_barrel":
+			var bucket := _held_prop(id, "bucket")
+			if bucket != null and not bucket.water and player.global_position.distance_to(Layout.RAIN_BARREL_POS) < 3.0:
+				bucket.water = true
+				_play_at.rpc(bucket.global_position, "fill", 0.0)
+		"douse":
+			var bucket := _held_prop(id, "bucket")
+			if bucket != null and bucket.water and hazards.douse(player):
+				bucket.water = false
+				_send_state()
 
 
 ## Someone pressed 1, 2 or 3 in the dawn shop.
@@ -306,7 +401,7 @@ func _physics_process(delta: float) -> void:
 	_horn_cooldown -= delta
 	horn_left = maxf(0.0, horn_left - delta)
 	if lamp_lit():
-		beam_angle = wrapf(beam_angle + beam_speed() * delta, -PI, PI)
+		beam_angle = wrapf(beam_angle + lens_speed() * delta, -PI, PI)
 
 	if phase == Phase.NIGHT:
 		_run_night(delta)
@@ -325,7 +420,15 @@ func _physics_process(delta: float) -> void:
 
 func _run_night(delta: float) -> void:
 	night_time += delta
+	# On the boss night, dawn waits until the giant crab is gone.
+	if _boss_spawned and not boss_beaten and night_time > BOSS_HOLD_TIME \
+			and get_tree().get_first_node_in_group("boss") != null:
+		night_time = BOSS_HOLD_TIME
+		if not _boss_hold_told:
+			_boss_hold_told = true
+			Network.system_message("The sun won't rise while the giant crab is on the tower!")
 	var progress := night_time / NIGHT_LENGTH
+	var plan := Season.night_plan(night)
 
 	if lamp_lit():
 		fuel = maxf(0.0, fuel - burn_rate() * delta)
@@ -348,11 +451,16 @@ func _run_night(delta: float) -> void:
 		if night_time >= event.x and night_time < event.y:
 			fog_now = true
 	if fog_now and not _fog_active:
-		_announce.rpc("FOG IS ROLLING IN", "Ships can't see the lamp! Sound the fog horn on the middle floor [E].", "horn")
+		_announce.rpc("FOG IS ROLLING IN", "Ships can't see the lamp! Sound the fog horn on the middle floor {interact}.", "horn")
 	elif not fog_now and _fog_active:
 		Network.system_message("The fog is lifting.")
 	_fog_active = fog_now
 	fog = move_toward(fog, 1.0 if fog_now else 0.0, delta / 4.0)
+
+	# Tonight's events (buoys, gulls, breakdowns, fires, waves, the boss...).
+	while not _events.is_empty() and night_time >= float(_events[0][0]):
+		var event: Array = _events.pop_front()
+		_start_event(event[1])
 
 	# Ships.
 	_ship_timer -= delta
@@ -360,36 +468,98 @@ func _run_night(delta: float) -> void:
 		_ship_timer = randf_range(34.0, 44.0)
 		_spawn_ship()
 
-	# Creatures. Darkness draws more of them.
+	# Brine crabs. Darkness draws more of them.
+	var swarm: int = plan["crabs"]
 	_creature_timer -= delta
 	if _creature_timer <= 0.0 and night_time > 12.0 and night_time < NIGHT_LENGTH - 15.0:
-		var interval := maxf(3.5, 11.0 - 1.5 * night) * randf_range(0.8, 1.2)
+		var interval := maxf(3.5, 11.0 - 1.5 * swarm) * randf_range(0.8, 1.2)
 		_creature_timer = interval * (1.0 if lamp_lit() else 0.6)
 		# More keepers = more creatures (a solo keeper faces fewer).
-		var cap := mini(MAX_CREATURES, 2 + 2 * night + Network.players.size())
-		if creatures_root.get_child_count() < cap:
-			_spawn_creature()
+		var cap := mini(MAX_CREATURES, 2 + 2 * swarm + Network.players.size())
+		if get_tree().get_nodes_in_group("crabs").size() < cap:
+			_spawn_crab()
 
 	# Oil supply drops off the cove.
 	_supply_timer -= delta
 	if _supply_timer <= 0.0:
 		_supply_timer = supply_interval()
 		for i in 2:
-			_spawn_prop("oil", SUPPLY_DROP_POINT + Vector3(randf_range(-4, 4), i * 0.5, randf_range(-1, 3)), randf() * TAU)
+			spawn_prop("oil", SUPPLY_DROP_POINT + Vector3(randf_range(-4, 4), i * 0.5, randf_range(-1, 3)), randf() * TAU)
 		_play_at.rpc(SUPPLY_DROP_POINT, "ship_bell", 4.0)
 		Network.system_message("A supply boat dropped oil cans in the water. The current carries them into the cove.")
 
-	# Lightning (just for show... for now).
+	# Lightning flashes (the ones that start fires are events).
 	_lightning_timer -= delta
 	if _lightning_timer <= 0.0 and storm > 0.45:
 		_lightning_timer = randf_range(6.0, 18.0) * (1.5 - storm)
 		_lightning.rpc()
 
-	# The glass tells you when it's in trouble.
 	alert = _make_alert()
 
 	if night_time >= NIGHT_LENGTH:
 		_end_night()
+
+
+## Plans tonight's events from the season plan, spread over the night (never two at once).
+func _plan_events() -> void:
+	_events.clear()
+	var plan := Season.night_plan(night)
+	_schedule("buoy", plan["buoys"], 0.12, 0.7)
+	_schedule("gulls", plan["gulls"], 0.1, 0.85)
+	_schedule("generator", plan["generator"], 0.25, 0.8)
+	_schedule("hermit", plan["hermits"], 0.15, 0.8)
+	_schedule("fire", plan["fires"], 0.2, 0.85)
+	_schedule("wave", plan["waves"], 0.35, 0.8)
+	if plan["boss"]:
+		_events.append([0.18 * NIGHT_LENGTH, "boss"])
+	_events.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	for i in range(1, _events.size()):
+		_events[i][0] = maxf(_events[i][0], _events[i - 1][0] + 8.0)
+
+
+func _schedule(kind: String, count: int, from: float, to: float) -> void:
+	for i in count:
+		var t := lerpf(from, to, (i + randf_range(0.15, 0.85)) / count)
+		_events.append([t * NIGHT_LENGTH, kind])
+
+
+func _start_event(kind: String) -> void:
+	match kind:
+		"buoy":
+			sites.add_buoy()
+		"gulls":
+			var flock := 2 if night >= 5 else 1
+			var angle := randf_range(-PI, PI)
+			for i in flock:
+				var a := angle + i * 0.4
+				_spawn_creature("gull", Vector3(sin(a) * 60.0, 14.0 + i, cos(a) * 60.0), a)
+			_announce.rpc("SEAGULLS!", "They steal oil cans left outside. Yell {yell} near them or whack them {shove}!", "pop")
+		"generator":
+			hazards.fail_generator("THE GENERATOR BROKE DOWN!")
+		"hermit":
+			if get_tree().get_nodes_in_group("hermits").size() < MAX_HERMITS:
+				var angle := _sea_angle()
+				spawn_prop("hermit", Vector3(sin(angle), 0, cos(angle)) * 30.0, 0.0)
+				Network.system_message("A heavy hermit crab is crawling out of the sea to the %s. It takes two keepers to pry it off the glass!" \
+					% Layout.compass(Vector3(sin(angle), 0, cos(angle))))
+		"fire":
+			hazards.lightning_fire()
+		"wave":
+			hazards.start_wave()
+		"boss":
+			_boss_spawned = true
+			var angle := _sea_angle()
+			_spawn_creature("boss", Vector3(sin(angle), 0, cos(angle)) * 46.0, angle)
+			_announce.rpc("THE GIANT CRAB!", "Something huge is wading out of the sea to the %s..." \
+				% Layout.compass(Vector3(sin(angle), 0, cos(angle))), "lamp_out")
+
+
+## A direction around the island, not straight up the cove.
+func _sea_angle() -> float:
+	var angle := randf_range(-PI, PI)
+	if absf(angle) < 0.35:
+		angle = 0.35 * signf(angle + 0.001) + angle
+	return angle
 
 
 func _update_wind(delta: float) -> void:
@@ -409,6 +579,9 @@ func _update_wind(delta: float) -> void:
 
 func _make_alert() -> String:
 	var parts: PackedStringArray = []
+	var boss: Boss = get_tree().get_first_node_in_group("boss")
+	if boss != null and boss.state == Boss.State.ATTACK:
+		parts.append("THE GIANT CRAB IS SMASHING THE GLASS!")
 	if fog_is_thick():
 		parts.append("FOG: ships need the fog horn!" if horn_left <= 0.0 else "FOG: horn blast %ds" % ceili(horn_left))
 	for ship: Ship in ships_root.get_children():
@@ -421,6 +594,16 @@ func _make_alert() -> String:
 		parts.append("Lamp oil low!")
 	if glass < glass_max() * 0.35:
 		parts.append("The glass is cracking!" if glass > 0.0 else "The glass is smashed!")
+	if not hazards.generator_ok:
+		parts.append("GENERATOR BROKEN: the lens is stuck!")
+	if not hazards.fires.is_empty():
+		parts.append("FIRE!")
+	if hazards.wave_left > 0.0:
+		parts.append("ROGUE WAVE IN %ds: GET INSIDE!" % ceili(hazards.wave_left))
+	for hermit: Hermit in get_tree().get_nodes_in_group("hermits"):
+		if hermit.brain == Hermit.Brain.LATCHED:
+			parts.append("A hermit crab is on the glass!")
+			break
 	return "   ".join(parts)
 
 
@@ -436,33 +619,50 @@ func _start_night() -> void:
 	_fog_active = false
 	_glass_was_broken = false
 	_fuel_warned = false
+	_boss_spawned = false
+	_boss_hold_told = false
 	_ship_timer = 12.0
 	_creature_timer = 4.0
 	_supply_timer = 25.0
 	_lightning_timer = 10.0
 	_gust_timer = 15.0
+	hazards.reset()
+	var plan := Season.night_plan(night)
 	_fog_events.clear()
 	if night == 1:
 		_fog_events.append(Vector2(0.55, 0.55) * NIGHT_LENGTH + Vector2(0, 35))
 	else:
-		for i in mini(1 + floori(night / 2.0), 3):
+		for i in int(plan["fog"]):
 			var start := randf_range(0.15, 0.8) * NIGHT_LENGTH
 			_fog_events.append(Vector2(start, start + randf_range(30.0, 45.0)))
-	_announce.rpc("NIGHT %d" % night, "Keep the light burning until dawn. %d wrecks and you're fired." % MAX_WRECKS, "ship_bell")
+	_plan_events()
+	for i in mini(int(plan["eels"]), EEL_HOMES.size()):
+		var home: Vector3 = EEL_HOMES[i]
+		_spawn_creature("eel", home, 0.0, {"home": home})
+	var title := "NIGHT %d / %d" % [night, Season.NIGHTS]
+	if Season.is_boss_night(night):
+		title = "THE LAST NIGHT"
+	_announce.rpc(title, "%s  (%d wrecks and you're fired.)" % [plan["new"], MAX_WRECKS], "ship_bell")
 	_send_state()
 
 
 func _end_night() -> void:
-	phase = Phase.DAWN
 	nights_survived += 1
-	dawn = 1.0
-	storm = 0.1
+	_clear_creatures_and_ships()
+	hazards.reset()
+	alert = ""
 	fog = 0.0
 	_fog_active = false
-	alert = ""
-	_clear_creatures_and_ships()
+	_events.clear()
+	if night >= Season.NIGHTS:
+		_win_season()
+		return
+	phase = Phase.DAWN
+	dawn = 1.0
+	storm = 0.1
 	glass = glass_max()
 	_restock_oil(3 + level("supply_contract"), false)
+	_restock_buckets()
 	offers = _roll_offers()
 	_announce.rpc("DAWN: NIGHT %d SURVIVED!" % night,
 		"Ships saved: %d   Wrecks: %d   Earned tonight: $%d" % [ships_saved, wrecks, night_earned], "win")
@@ -470,20 +670,38 @@ func _end_night() -> void:
 	_send_state()
 
 
+## The last night is over: the season is won.
+func _win_season() -> void:
+	phase = Phase.WON
+	dawn = 1.0
+	storm = 0.05
+	glass = glass_max()
+	_announce.rpc("THE SEASON IS OVER: YOU DID IT!",
+		"%d nights, %d ships saved, $%d earned%s." % [Season.NIGHTS, season_saved, season_earned,
+			", and the giant crab is gone" if boss_beaten else ""], "win")
+	_send_state()
+
+
 func _fire_crew() -> void:
 	phase = Phase.FIRED
 	alert = ""
 	dawn = 0.5
+	_events.clear()
 	_clear_creatures_and_ships()
+	hazards.reset()
 	_announce.rpc("YOU'RE FIRED!", "Three ships wrecked in one night. You kept the light for %d night(s)." % nights_survived, "lose")
 	_send_state()
 
 
-## After being fired: a brand new run.
+## After being fired (or after winning): a brand new season.
 func _reset_run() -> void:
 	phase = Phase.LOBBY
 	night = 1
 	nights_survived = 0
+	season_saved = 0
+	season_wrecks = 0
+	season_earned = 0
+	boss_beaten = false
 	money = 0
 	owned.clear()
 	offers.clear()
@@ -492,9 +710,14 @@ func _reset_run() -> void:
 	storm = 0.15
 	dawn = 0.35
 	fog = 0.0
+	hazards.reset()
+	sites.reset()
+	boat.reset()
+	_clear_creatures_and_ships()
 	for prop in props_root.get_children():
 		prop.queue_free()
 	_restock_oil(5, true)
+	_restock_buckets()
 	_announce.rpc("A NEW SEASON", "The Lighthouse Authority hired a new crew. (It's you again.)", "bell")
 	_send_state()
 
@@ -516,6 +739,9 @@ func _clear_creatures_and_ships() -> void:
 		creature.queue_free()
 	for ship in ships_root.get_children():
 		ship.queue_free()
+	for hermit: Hermit in get_tree().get_nodes_in_group("hermits"):
+		hermit.release_everyone()
+		hermit.queue_free()
 
 
 ## Salvage dropped in the storage room turns into money.
@@ -526,6 +752,7 @@ func _collect_salvage() -> void:
 			continue
 		money += prop.value
 		night_earned += prop.value
+		season_earned += prop.value
 		_play_at.rpc(prop.global_position, "cash", 0.0)
 		Network.system_message("Salvaged %s: +$%d" % [prop.display_name, prop.value])
 		prop.release_everyone()
@@ -535,6 +762,8 @@ func _collect_salvage() -> void:
 ## Things that drift far out to sea (or fall through the world) come back on the current.
 func _rescue_lost_props() -> void:
 	for prop: Prop in props_root.get_children():
+		if prop is Hermit or prop.boat_slot >= 0 or prop.carrier != null:
+			continue
 		if Layout.flat_distance(prop.global_position) > 75.0 or prop.global_position.y < -15.0:
 			prop.release_everyone()
 			prop.teleport(SUPPLY_DROP_POINT + Vector3(randf_range(-5, 5), 1.0, randf_range(0, 4)))
@@ -543,6 +772,13 @@ func _rescue_lost_props() -> void:
 func _held_fuel(id: int) -> Prop:
 	for prop: Prop in props_root.get_children():
 		if prop.fuel > 0.0 and prop.is_held_by(id) and not prop.is_queued_for_deletion():
+			return prop
+	return null
+
+
+func _held_prop(id: int, kind: String) -> Prop:
+	for prop: Prop in props_root.get_children():
+		if prop.kind == kind and prop.is_held_by(id) and not prop.is_queued_for_deletion():
 			return prop
 	return null
 
@@ -556,7 +792,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		match phase:
 			Phase.LOBBY, Phase.DAWN:
 				_start_night()
-			Phase.FIRED:
+			Phase.FIRED, Phase.WON:
 				_reset_run()
 	elif phase == Phase.DAWN:
 		for slot in 3:
@@ -573,7 +809,8 @@ func _send_state() -> void:
 		"money": money, "wrecks": wrecks, "saved": ships_saved, "earned": night_earned,
 		"survived": nights_survived, "storm": storm, "fog": fog, "dawn": dawn, "wind": wind,
 		"beam": beam_angle, "horn": horn_left, "owned": owned, "offers": offers, "alert": alert,
-		"clock": Ocean.local_clock(),
+		"season": [season_saved, season_wrecks, season_earned], "boss_beaten": boss_beaten,
+		"hazards": hazards.get_state(), "sites": sites.get_state(), "clock": Ocean.local_clock(),
 	})
 
 
@@ -599,20 +836,27 @@ func _receive_state(state: Dictionary) -> void:
 		owned = state["owned"]
 		offers = state["offers"]
 		alert = state["alert"]
+		var season: Array = state["season"]
+		season_saved = season[0]
+		season_wrecks = season[1]
+		season_earned = season[2]
+		boss_beaten = state["boss_beaten"]
+		hazards.set_state(state["hazards"])
+		sites.set_state(state["sites"])
 		# Line up the waves with the host's.
 		var offset: float = state["clock"] - Ocean.local_clock()
 		if absf(offset - Ocean.clock_offset) > 0.5:
 			Ocean.clock_offset = offset
 		else:
 			Ocean.clock_offset = lerpf(Ocean.clock_offset, offset, 0.2)
-		lamp.apply_state(lamp_lit(), beam_angle, beam_speed(), beam_width(), false)
+		lamp.apply_state(lamp_lit(), beam_angle, lens_speed(), beam_width(), false)
 		weather.set_targets(storm, fog, dawn, wind)
 	hud.update_state(self)
 
 
 func _process(_delta: float) -> void:
 	if multiplayer.is_server():
-		lamp.apply_state(lamp_lit(), beam_angle, beam_speed(), beam_width(), true)
+		lamp.apply_state(lamp_lit(), beam_angle, lens_speed(), beam_width(), true)
 		weather.set_targets(storm, fog, dawn, wind)
 	_update_music()
 	var resistance := 0.6 * level("sea_legs")
@@ -626,12 +870,13 @@ func _update_music() -> void:
 		Phase.LOBBY:
 			Music.play("menu", 0.7)
 		Phase.NIGHT:
-			var danger := not lamp_lit() or glass < glass_max() * 0.35 or creatures_root.get_child_count() >= 4
+			var danger := not lamp_lit() or glass < glass_max() * 0.35 or creatures_root.get_child_count() >= 6 \
+				or get_tree().get_first_node_in_group("boss") != null or hazards.wave_left > 0.0 or hazards.fires.size() >= 2
 			if danger:
 				Music.set_mix({"night": 0.25, "danger": 0.9})
 			else:
 				Music.set_mix({"night": 0.8 * (1.0 - dawn)})
-		Phase.DAWN:
+		Phase.DAWN, Phase.WON:
 			Music.play("dawn", 0.75)
 		Phase.FIRED:
 			Music.stop()
@@ -645,8 +890,8 @@ func _announce(title: String, subtitle: String, sound: String) -> void:
 
 @rpc("authority", "call_local", "unreliable")
 func _play_at(pos: Vector3, sound: String, volume_db: float) -> void:
-	# Ships are far out at sea, so their sounds carry further.
-	var reach := 120.0 if sound in ["wreck", "ship_bell"] else 45.0
+	# Things far out at sea carry further.
+	var reach := 120.0 if sound in ["wreck", "ship_bell", "explosion"] else 45.0
 	Sfx.play_at(pos, sound, randf_range(0.95, 1.05), volume_db, reach)
 
 
@@ -674,6 +919,7 @@ func _on_player_registered(id: int) -> void:
 func _on_player_left(id: int) -> void:
 	for prop: Prop in props_root.get_children():
 		prop.force_release(id)
+	boat.free_seat(id)
 	var player := get_player(id)
 	if player != null:
 		player.queue_free()
@@ -685,22 +931,37 @@ func _restock_oil(cans: int, with_barrel: bool) -> void:
 	for i in cans:
 		var marker: Marker3D = markers[i % markers.size()]
 		var pos := marker.global_position + Vector3.UP * (Items.bottom_offset("oil") + 0.05 + floori(i / float(markers.size())) * 0.7)
-		_spawn_prop("oil", pos, randf() * TAU)
+		spawn_prop("oil", pos, randf() * TAU)
 	if with_barrel:
 		var barrel_spot: Marker3D = $BarrelSpawn
-		_spawn_prop("barrel", barrel_spot.global_position + Vector3.UP * (Items.bottom_offset("barrel") + 0.05), 0.0)
+		spawn_prop("barrel", barrel_spot.global_position + Vector3.UP * (Items.bottom_offset("barrel") + 0.05), 0.0)
 
 
-func _spawn_prop(kind: String, pos: Vector3, yaw: float) -> void:
+## Makes sure there are two fire buckets by the door.
+func _restock_buckets() -> void:
+	var have := 0
+	for prop: Prop in props_root.get_children():
+		if prop.kind == "bucket" and not prop.is_queued_for_deletion():
+			have += 1
+	var markers := $BucketSpawns.get_children()
+	for i in range(have, BUCKETS):
+		var marker: Marker3D = markers[i % markers.size()]
+		spawn_prop("bucket", marker.global_position + Vector3.UP * (Items.bottom_offset("bucket") + 0.05), randf() * TAU)
+
+
+## Host: puts a new item into the world (on every computer). Returns it.
+func spawn_prop(kind: String, pos: Vector3, yaw: float) -> Prop:
 	_make_room_for_props()
 	_next_id += 1
-	prop_spawner.spawn({"n": _next_id, "kind": kind, "pos": pos, "yaw": yaw})
+	return prop_spawner.spawn({"n": _next_id, "kind": kind, "pos": pos, "yaw": yaw}) as Prop
 
 
-## Too many things floating around? Remove the ones furthest out at sea.
+## Too many things floating around? Remove the ones furthest out at sea
+## (but not the things waiting at buoys and wrecks, the buckets or the hermit crabs).
 func _make_room_for_props() -> void:
-	var props := props_root.get_children().filter(func(p: Node) -> bool: return not p.is_queued_for_deletion())
-	if props.size() < MAX_PROPS:
+	var props := props_root.get_children().filter(func(p: Prop) -> bool:
+		return not p.is_queued_for_deletion() and not p.anchored and p.kind != "bucket" and not p is Hermit and p.boat_slot < 0)
+	if props_root.get_child_count() < MAX_PROPS or props.is_empty():
 		return
 	props.sort_custom(func(a: Prop, b: Prop) -> bool:
 		return Layout.flat_distance(a.global_position) > Layout.flat_distance(b.global_position))
@@ -709,13 +970,16 @@ func _make_room_for_props() -> void:
 	furthest.queue_free()
 
 
-func _spawn_creature() -> void:
-	var angle := randf_range(-PI, PI)
-	if absf(angle) < 0.35:
-		angle = 0.35 * signf(angle + 0.001) + angle  # not straight up the cove
+func _spawn_crab() -> void:
+	var angle := _sea_angle()
+	_spawn_creature("crab", Vector3(sin(angle), 0, cos(angle)) * 42.0, angle)
+
+
+func _spawn_creature(type: String, pos: Vector3, angle: float, extra := {}) -> void:
 	_next_id += 1
-	var pos := Vector3(sin(angle), 0, cos(angle)) * 42.0
-	creature_spawner.spawn({"n": _next_id, "angle": angle, "pos": pos})
+	var data := {"n": _next_id, "type": type, "pos": pos, "angle": angle}
+	data.merge(extra)
+	creature_spawner.spawn(data)
 
 
 func _spawn_ship() -> void:
@@ -741,7 +1005,8 @@ func _build_player(data: Dictionary) -> Node:
 
 
 func _build_prop(data: Dictionary) -> Node:
-	var prop: Prop = PROP_SCENE.instantiate()
+	var scene := HERMIT_SCENE if data["kind"] == "hermit" else PROP_SCENE
+	var prop: Prop = scene.instantiate()
 	prop.name = "Prop%d" % data["n"]
 	prop.setup(data["kind"])
 	prop.sync_pos = data["pos"]
@@ -750,6 +1015,26 @@ func _build_prop(data: Dictionary) -> Node:
 
 
 func _build_creature(data: Dictionary) -> Node:
+	match data["type"]:
+		"boss":
+			var boss: Boss = BOSS_SCENE.instantiate()
+			boss.name = "Boss%d" % data["n"]
+			boss.approach_angle = data["angle"]
+			boss.sync_pos = data["pos"]
+			boss.sync_yaw = data["angle"]
+			return boss
+		"gull":
+			var gull: Gull = GULL_SCENE.instantiate()
+			gull.name = "Gull%d" % data["n"]
+			gull.sync_pos = data["pos"]
+			gull.sync_yaw = data["angle"]
+			return gull
+		"eel":
+			var eel: Eel = EEL_SCENE.instantiate()
+			eel.name = "Eel%d" % data["n"]
+			eel.home = data["home"]
+			eel.sync_pos = data["pos"]
+			return eel
 	var creature: Brineling = CREATURE_SCENE.instantiate()
 	creature.name = "Brineling%d" % data["n"]
 	creature.approach_angle = data["angle"]

@@ -1,8 +1,12 @@
 class_name Hud
 extends CanvasLayer
 ## On-screen info: the night and clock, money and wrecks, the lamp, warnings, the dawn shop,
-## the crew list, chat, hints and the pause menu. Layout: scenes/hud.tscn (made by tools/make_ui.py).
+## the giant crab's push meter, markers for buoys and wrecks, the crew list (with who is talking),
+## chat, hints and the pause menu. Layout: scenes/hud.tscn (made by tools/make_ui.py).
 ## Purely local: nothing here is sent over the network.
+##
+## Texts can contain {action} tokens, e.g. "{interact} Use": they show the player's own key
+## (or controller button), see controls.gd.
 
 const CHAT_LINES := 8
 const CHAT_FADE_SECONDS := 15.0
@@ -10,20 +14,27 @@ const LOW := 0.25  # below this share the lamp oil / glass value turns red
 const RED := Color(1.0, 0.42, 0.35)
 const KEY_BG := "#f4e8ca"
 const KEY_TEXT := "#21160a"
+## The controls list in the pause menu: [key token, what it does].
 const CONTROLS := [
-	["W A S D", "Move"], ["Shift", "Sprint"], ["Space", "Jump"],
-	["W / S", "Climb a ladder (walk into the hatch)"],
-	["Left Mouse", "Grab (hold)  ·  heavy things need friends"], ["Right Mouse", "Throw"],
-	["E", "Use the lamp or the fog horn"], ["F", "Whack a crab / shove a keeper"],
-	["Q", "Yell"], ["V", "First / third person view"], ["T / Enter", "Chat"],
-	["1  2  3", "Buy in the dawn shop"], ["R", "Start the night (host)"], ["Esc", "This menu"],
+	["{move}", "Move"], ["{look}", "Look around"], ["{sprint}", "Sprint"], ["{jump}", "Jump / get out of the boat"],
+	["{climb}", "Climb a ladder (walk into the hatch)"],
+	["{grab}", "Grab (hold)  ·  heavy things need friends"], ["{throw}", "Throw"],
+	["{interact}", "Use: lamp, fog horn, generator (hold), boat, bucket"],
+	["{shove}", "Whack a creature / shove a keeper"], ["{yell}", "Yell (scares seagulls)"],
+	["{push_to_talk}", "Push to talk (voice chat)"], ["{toggle_view}", "First / third person view"],
+	["{chat}", "Chat"], ["{buy_1} {buy_2} {buy_3}", "Buy in the dawn shop"],
+	["{start_shift}", "Start the night (host)"], ["{pause}", "This menu"],
 ]
+const SITE_NAMES := {"buoy": "SUPPLY BUOY", "wreck": "WRECK"}
 
 var _typing := false
 var _paused := false
 var _banner_tween: Tween
 var _wreck_icons: Array[TextureRect] = []
 var _last_phase := -1
+var _game: Game
+var _speaking_icons: Dictionary = {}  # peer id -> TextureRect
+var _waypoints: Dictionary = {}  # site id -> Label
 
 @onready var night_label: Label = %NightLabel
 @onready var phase_tag: Label = %PhaseTag
@@ -53,6 +64,11 @@ var _last_phase := -1
 @onready var chat_input: LineEdit = %ChatInput
 @onready var pause_menu: Control = %PauseMenu
 @onready var crosshair: Control = %Crosshair
+@onready var boss_panel: Control = %BossPanel
+@onready var boss_bar: ProgressBar = %BossBar
+@onready var boss_knockoffs: Label = %BossKnockoffs
+@onready var boss_hint: Label = %BossHint
+@onready var waypoints: Control = %Waypoints
 
 
 func _ready() -> void:
@@ -69,6 +85,9 @@ func _ready() -> void:
 	%LeaveButton.pressed.connect(func() -> void: Network.leave_game())
 	Network.chat_received.connect(add_chat)
 	Network.player_list_changed.connect(_refresh_crew)
+	Controls.changed.connect(_build_controls)
+	Controls.device_changed.connect(_build_controls)
+	_game = get_parent() as Game
 	_build_wreck_icons()
 	_build_controls()
 	_refresh_crew()
@@ -95,7 +114,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func update_state(game: Game) -> void:
 	var is_host := multiplayer.is_server()
-	night_label.text = "NIGHT %d" % game.night
+	night_label.text = "NIGHT %d / %d" % [mini(game.night, Season.NIGHTS), Season.NIGHTS]
 	money_label.text = "$%d" % game.money
 	for i in _wreck_icons.size():
 		var lost := i < game.wrecks
@@ -112,7 +131,7 @@ func update_state(game: Game) -> void:
 			phase_tag.text = "getting ready"
 			clock_label.text = "Dusk"
 			night_bar.value = 0.0
-			phase_text = "Press [R] to start the night" if is_host else "Waiting for the host to start the night..."
+			phase_text = "Press {start_shift} to start the season" if is_host else "Waiting for the host to start the night..."
 		Game.Phase.NIGHT:
 			phase_tag.text = "until 6 AM"
 			clock_label.text = _clock_text(game.night_time / Game.NIGHT_LENGTH)
@@ -121,13 +140,20 @@ func update_state(game: Game) -> void:
 			phase_tag.text = "dawn"
 			clock_label.text = "6:00 AM"
 			night_bar.value = 100.0
-			phase_text = ("Press [R] to start night %d" % game.night) if is_host \
+			var next := "the last night" if Season.is_boss_night(game.night) else "night %d" % game.night
+			phase_text = ("Press {start_shift} to start %s" % next) if is_host \
 				else "Waiting for the host to start the next night..."
 			_update_shop(game)
 		Game.Phase.FIRED:
 			phase_tag.text = "fired!"
 			clock_label.text = "Fired"
-			phase_text = "Press [R] to start a new season" if is_host \
+			phase_text = "Press {start_shift} to start a new season" if is_host \
+				else "Waiting for the host to start a new season..."
+		Game.Phase.WON:
+			phase_tag.text = "season won!"
+			clock_label.text = "Spring"
+			night_bar.value = 100.0
+			phase_text = "Press {start_shift} to start a new season" if is_host \
 				else "Waiting for the host to start a new season..."
 	_set_rich(phase_label, phase_panel, phase_text)
 	if game.phase != _last_phase:
@@ -186,6 +212,10 @@ func _update_shop(game: Game) -> void:
 
 
 func _process(_delta: float) -> void:
+	if _game != null:
+		_update_boss()
+		_update_waypoints()
+		_update_speaking()
 	# Make warnings pulse.
 	var pulse := absf(sin(Time.get_ticks_msec() / 1000.0 * 4.0))
 	alert_panel.modulate.a = 0.6 + 0.4 * pulse
@@ -198,7 +228,7 @@ func _process(_delta: float) -> void:
 
 func show_banner(title: String, subtitle: String) -> void:
 	banner_title.text = title
-	banner_subtitle.text = subtitle
+	banner_subtitle.text = Controls.expand(subtitle)
 	if _banner_tween:
 		_banner_tween.kill()
 	banner.pivot_offset = banner.size / 2.0
@@ -220,7 +250,7 @@ func set_hint(text: String) -> void:
 
 func _set_rich(label: RichTextLabel, panel: Control, text: String) -> void:
 	panel.visible = not text.is_empty()
-	var bbcode := key_caps(text)
+	var bbcode := key_caps(Controls.expand(text))
 	if label.text != bbcode:
 		label.text = bbcode
 		# The pill shrinks to fit shorter text again.
@@ -261,12 +291,15 @@ func _build_wreck_icons() -> void:
 		_wreck_icons.append(ship)
 
 
+## The controls list in the pause menu, with the player's own keys (rebuilt when they change).
 func _build_controls() -> void:
 	var grid: GridContainer = %ControlsGrid
+	for child in grid.get_children():
+		child.queue_free()
 	for entry: Array in CONTROLS:
 		var key := Label.new()
 		key.theme_type_variation = &"KeyCap"
-		key.text = entry[0]
+		key.text = Controls.expand(entry[0], false)
 		key.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		key.size_flags_horizontal = Control.SIZE_SHRINK_END
 		grid.add_child(key)
@@ -281,6 +314,7 @@ func _build_controls() -> void:
 func _refresh_crew() -> void:
 	for child in crew_list.get_children():
 		child.queue_free()
+	_speaking_icons.clear()
 	for id: int in Network.players:
 		var info: Dictionary = Network.players[id]
 		var row := HBoxContainer.new()
@@ -297,6 +331,16 @@ func _refresh_crew() -> void:
 		label.text = info["name"]
 		label.add_theme_font_size_override("font_size", 16)
 		row.add_child(label)
+		var speaking := TextureRect.new()
+		speaking.texture = preload("res://ui/icons/speaker.svg")
+		speaking.custom_minimum_size = Vector2(16, 16)
+		speaking.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		speaking.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		speaking.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		speaking.modulate = Color(0.55, 1.0, 0.6)
+		speaking.visible = false
+		row.add_child(speaking)
+		_speaking_icons[id] = speaking
 		if id == 1:
 			var host := Label.new()
 			host.text = "host"
@@ -357,3 +401,68 @@ func _set_paused(paused: bool) -> void:
 	_paused = paused
 	pause_menu.visible = paused
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if paused else Input.MOUSE_MODE_CAPTURED
+	if paused:
+		%ResumeButton.grab_focus()  # so a controller can use the menu
+
+
+# --- The giant crab, places at sea, who is talking -----------------------------------------------
+
+func _update_boss() -> void:
+	var boss: Boss = get_tree().get_first_node_in_group("boss")
+	boss_panel.visible = boss != null and boss.state != Boss.State.BEATEN
+	if not boss_panel.visible:
+		return
+	boss_bar.max_value = boss.push_goal
+	boss_bar.value = boss.push
+	boss_knockoffs.text = "pushed off %d / %d" % [boss.knockoffs, Boss.KNOCKOFFS_TO_WIN]
+	match boss.state:
+		Boss.State.ATTACK:
+			boss_hint.text = Controls.expand("It's smashing the glass! Whack it {shove} together to push it off!", true)
+		Boss.State.FALL:
+			boss_hint.text = "SPLASH!"
+		Boss.State.CLIMB_TOWER:
+			boss_hint.text = "It's climbing the tower! Throw heavy things at it to knock it down."
+		_:
+			boss_hint.text = "It's coming for the lamp. Get to the gallery!"
+
+
+## A marker over each supply buoy and wreck, with its distance.
+func _update_waypoints() -> void:
+	var sites: Dictionary = _game.sites.sites
+	for id: int in _waypoints.keys():
+		if not sites.has(id):
+			_waypoints[id].queue_free()
+			_waypoints.erase(id)
+	var camera := get_viewport().get_camera_3d()
+	var screen := waypoints.size
+	for id: int in sites:
+		var site: Dictionary = sites[id]
+		if not _waypoints.has(id):
+			var marker := Label.new()
+			marker.theme_type_variation = &"HudLabel"
+			marker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			marker.add_theme_font_size_override("font_size", 15)
+			marker.add_theme_constant_override("outline_size", 6)
+			marker.modulate = Color(0.55, 1.0, 0.65) if site["kind"] == "buoy" else Color(1.0, 0.8, 0.45)
+			waypoints.add_child(marker)
+			_waypoints[id] = marker
+		var label: Label = _waypoints[id]
+		var pos: Vector3 = site["pos"] + Vector3.UP * 5.0
+		if camera == null or camera.is_position_behind(pos):
+			label.visible = false
+			continue
+		label.visible = true
+		var distance := camera.global_position.distance_to(site["pos"])
+		label.text = "%s\n%d m" % [SITE_NAMES.get(site["kind"], "?"), roundi(distance)]
+		label.reset_size()
+		var point := camera.unproject_position(pos) - label.size / 2.0
+		label.position = point.clamp(Vector2(8, 8), screen - label.size - Vector2(8, 8))
+
+
+## The speaker icon next to the name of everyone who is talking right now.
+func _update_speaking() -> void:
+	for id: int in _speaking_icons:
+		var player := _game.get_player(id)
+		var icon: Control = _speaking_icons[id]
+		if is_instance_valid(icon):
+			icon.visible = player != null and player.is_speaking()

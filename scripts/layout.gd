@@ -17,6 +17,17 @@ const COVE_HALF_WIDTH := 2.5
 const COVE_START_Z := 9.0
 const COVE_POINT := Vector3(0, 0, 15.5)
 const RESCUE_POINT := Vector3(0, 3.5, 7.5)
+## The wooden jetty next to the cove (deck top at JETTY_Y).
+const JETTY_CENTER := Vector3(3.4, 2.5, 16.0)
+const JETTY_HALF_SIZE := Vector2(0.8, 3.5)
+const JETTY_Y := 2.5
+## Where the rowboat waits (alongside the jetty, out of the cove's way), and where you step ashore.
+const MOORING := Vector3(5.4, 0, 17.5)
+const COVE_LANDING := Vector3(0, 1.0, 12.8)
+const JETTY_LANDING := Vector3(3.4, 2.6, 18.8)
+## The generator (it turns the lamp's lens) on the ground floor, and the rain barrel by the door.
+const GENERATOR_POS := Vector3(2.15, 2.5, 1.35)
+const RAIN_BARREL_POS := Vector3(2.2, 2.5, 3.5)
 
 
 static func flat_distance(pos: Vector3) -> float:
@@ -69,3 +80,15 @@ static func current_direction(pos: Vector3) -> Vector3:
 	var around := Vector3(-radial.z, 0, radial.x) * signf(angle)
 	var keep_distance := radial * clampf((21.0 - flat.length()) * 0.3, -1.0, 1.0)
 	return (around + keep_distance).normalized()
+
+
+static func on_jetty(pos: Vector3) -> bool:
+	return absf(pos.x - JETTY_CENTER.x) < JETTY_HALF_SIZE.x + 0.3 and absf(pos.z - JETTY_CENTER.z) < JETTY_HALF_SIZE.y + 0.3 \
+		and pos.y > JETTY_Y - 0.6
+
+
+## "north-east" etc. (north = away from the cove).
+static func compass(pos: Vector3) -> String:
+	var names := ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"]
+	var angle := atan2(pos.x, -pos.z)  # 0 = north (-Z), clockwise
+	return names[posmod(roundi(angle / (TAU / 8.0)), 8)]

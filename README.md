@@ -1,9 +1,11 @@
 # Lighthouse Night
 
 **A co-op survival game for 1–8 friends, made with Godot 4.**
-You are the keepers of an old lighthouse on a rock in the sea. Tonight there's a storm.
+You are the keepers of an old lighthouse on a rock in the sea, for a season of **7 stormy nights**.
 Keep the lamp burning so passing ships don't hit the reef, haul oil up the ladders, sound the fog horn,
-and whack the crabs that climb up the tower to smash the glass.
+row out to supply buoys, put out fires, and whack the creatures that climb the tower to smash the glass.
+On the last night a **giant crab** climbs the tower, and it takes the whole crew to push it off.
+Talk to your crew with **proximity voice chat**: you hear friends louder up close and muffled through walls.
 
 ![The title screen](docs/menu.jpg)
 
@@ -13,8 +15,8 @@ be used in commercial games (mostly CC0 from [Poly Haven](https://polyhaven.com)
 music by Kevin MacLeod under CC BY 4.0). The keepers are the [Godot Plush Character](https://github.com/gtibo/Godot-Plush-Character)
 by Tibo (MIT). Every asset, its author and license is listed in [CREDITS.md](CREDITS.md) and on the in-game Credits screen.
 
-> **Is this enough game to sell?** The prototype is one lighthouse and one creature. [DESIGN.md](DESIGN.md) shows how it grows
-> into a full roguelite (7-night seasons, more creatures and weather, upgrades, unlockable lighthouses) worth $3.99–4.99 on Steam.
+> **Is this enough game to sell?** The game now has a full 7-night season with a boss night, four creatures, a rowboat,
+> random events and 10 upgrades. [DESIGN.md](DESIGN.md) shows what comes next (unlockable lighthouses, Steam lobbies, more seasons).
 
 ---
 
@@ -23,7 +25,7 @@ by Tibo (MIT). Every asset, its author and license is listed in [CREDITS.md](CRE
 1. Download **Godot 4.8** (standard version, not .NET) from https://godotengine.org/download. No install needed.
 2. Open Godot, click **Import**, and select the `project.godot` file in this folder.
 3. Press **F5** (or the ▶ button) to play.
-4. Click **Host a Game**, then press **R** to start the first night.
+4. Click **Host a Game**, then press **R** (controller: **Back**) to start the first night.
 
 ### Test multiplayer on your own PC
 
@@ -33,22 +35,43 @@ Press F5 and two windows open, already connected.
 
 ## How to play
 
-| Key | Action |
+Keyboard and mouse or a controller (Xbox / PlayStation / Switch pads all work; button names below use the Xbox layout).
+Every key and button can be changed in **Esc → Settings → Controls**, and the hints in the game always show your keys.
+
+| Keyboard / mouse | Controller | Action |
+|---|---|---|
+| **WASD** / arrow keys | Left stick | Move (on a ladder: forward climbs up, back climbs down) |
+| Mouse | Right stick | Look around |
+| **Shift** | L3 (click left stick) | Sprint |
+| **Space** | A | Jump, let go of a ladder, get out of the boat |
+| **Hold left mouse** | Hold RT | Grab and carry (heavy things need friends) |
+| **Right mouse** | LT | Throw what you're carrying |
+| **Mouse wheel** | RB / D-pad down | Rotate the item you're carrying |
+| **E** | X | Use: lamp, fog horn, generator (hold), rowboat, water bucket |
+| **F** | B | Whack a creature, or shove a friend |
+| **Q** | Y | Yell (scares seagulls away) |
+| **B** (hold) | LB (hold) | Push to talk (voice chat) |
+| **V** | R3 (click right stick) | Switch between first and third person view |
+| **T** or **Enter** | | Chat |
+| **1 / 2 / 3** | D-pad left / up / right | Buy an upgrade in the dawn shop |
+| **Esc** | Start | Pause menu with controls and settings (the game keeps running for everyone else) |
+| **R** | Back | Start the night (host only) |
+
+### The season: 7 nights
+
+A run is a **season of 7 nights**. Each night adds something new, and the storm gets worse:
+
+| Night | What's new |
 |---|---|
-| **WASD** / arrow keys | Move (on a ladder: **W** climbs up, **S** climbs down) |
-| **Shift** | Sprint |
-| **Space** | Jump (also lets go of a ladder) |
-| **Hold left mouse** | Grab and carry |
-| **Right mouse** | Throw what you're carrying |
-| **Mouse wheel** | Rotate the item you're carrying |
-| **E** | Use the lamp (pour oil, repair the glass) or the fog horn |
-| **F** | Whack a crab, or shove a friend |
-| **V** | Switch between first and third person view |
-| **Q** | Yell |
-| **T** or **Enter** | Chat |
-| **1 / 2 / 3** | Buy an upgrade in the dawn shop |
-| **Esc** | Pause menu with controls and settings: music and sound volume, mouse sensitivity, fullscreen (the game keeps running for everyone else) |
-| **R** | Start the night (host only) |
+| 1 | Keep the lamp burning. Row out to supply buoys for extra oil. |
+| 2 | Seagulls steal oil cans left outside. Yell at them or whack them! |
+| 3 | The generator can fail (the lens stops turning). Hermit crabs need two keepers to lift off the glass. |
+| 4 | Lightning starts fires: grab a bucket. Eels lurk by the jetty. |
+| 5 | Rogue waves flood the ground floor. Get inside when the alarm rings! |
+| 6 | The worst storm of the season. Everything at once! |
+| 7 | **The giant crab.** It climbs the tower and smashes the glass. Everyone whacks it together to push it off, three times. Dawn won't come while it's on the tower. Beat it and win the season (+$400). |
+
+Get fired (three shipwrecks in one night) and the season starts over at night 1.
 
 ### The night (4 minutes, 10 PM to 6 AM)
 
@@ -65,21 +88,52 @@ Press F5 and two windows open, already connected.
 - **Salvage.** Wrecks spill their cargo into the sea, and the current carries it around the island into **the cove**.
   Bring crates, brass compasses and sea chests to the **storage corner** on the ground floor to turn them into money.
   Supply boats also drop oil cans off the cove now and then.
+- **The rowboat.** It's tied up next to the jetty. Press **E** to get in; the first keeper in rows, and two more can ride along.
+  Row out to **supply buoys** (oil, crates, sometimes a sea chest) and to **wrecks** (a sunken ship leaves a sea chest
+  and more on the spot). Markers on the screen show where they are. Press **E** next to cargo to haul it into the boat,
+  row back to the jetty or the cove, and carry it in. Meanwhile someone has to keep the lamp going at home!
+- **Seagulls** swoop down and fly off with oil cans that are left outside. Yell (**Q**) near them or whack them so they drop it.
+  Cans inside the tower are safe.
+- **Hermit crabs** are too heavy for one keeper. When one sits on the lamp glass, **two keepers** grab it together and
+  throw it into the sea.
+- **Eels** lurk by the jetty and knock keepers into the water (and out of the rowboat). Whack them while they're up.
+- **The generator** on the ground floor turns the lens. When it breaks, the lens stops and ships only see the light when a beam
+  happens to point their way. **Hold E** at the generator to repair it (faster with more keepers).
+- **Lightning fires.** Lightning can set the tower on fire. Fires grow, spread, burn keepers, burn salvage and make oil cans
+  explode. Fill a **bucket** at the rain barrel by the door (or in the sea) and press **E** to throw the water on the fire.
+- **Rogue waves.** An alarm gives you 8 seconds to get inside. The wave knocks over everyone outside, washes things away and
+  floods the ground floor for a while (the generator may drown too).
 - **Fell in the sea?** Swim to the cove (the current helps you) and walk up the ramp.
 - The storm gets worse during the night and wind gusts push you around outside. Careful on the gallery!
 
 ### Dawn
 
-Survive until 6 AM and you get paid. Then everyone can spend the shared money in the **dawn shop** (keys 1, 2, 3):
-bigger oil tank, cleaner wick, wider beams, thicker glass, more supply drops, a faster lens, a bigger horn and sea legs.
-The host presses **R** for the next night. Every night brings more storm, fog and creatures.
+Survive until 6 AM and you get paid. Gulls come back and circle the lighthouse. Then everyone can spend the shared money
+in the **dawn shop** (keys 1, 2, 3): bigger oil tank, cleaner wick, wider beams, thicker glass, more supply drops,
+a faster lens, a bigger horn, sea legs, a toolbox (faster generator repairs) and long oars (faster rowing).
+The host presses **R** for the next night.
+
+### Voice chat
+
+Voice chat works over the same connection as the game, so there's nothing extra to set up.
+Your voice comes from your keeper: friends hear you **louder up close and muffled through walls**, and a speaker icon in the
+crew list shows who is talking. In **Esc → Settings → Sound & Voice** choose **Push to talk** (hold **B** / **LB**, the default),
+**Open mic** (with a mic gate slider and a mic test meter), or **Off**. The voices volume slider sets how loud friends are.
+
+### Settings for weaker PCs
+
+**Esc → Settings → Graphics** has **Quality** (Low / Medium / High), **Resolution** (renders at 50–100% and scales up),
+**Fullscreen** and **VSync**. Low turns off lamp shadows, glow and most of the rain. Use it (and a lower resolution) on older laptops.
 
 | | |
 |---|---|
 | ![The lighthouse in the storm](docs/storm.jpg) | ![Third person view (V)](docs/third_person.jpg) |
 | ![The lamp room](docs/lamp_room.jpg) | ![The ground floor](docs/ground_floor.jpg) |
 | ![Fog: sound the horn](docs/fog_horn.jpg) | ![Dawn and the shop](docs/dawn_shop.jpg) |
-| ![Pause menu with settings](docs/pause.jpg) | |
+| ![The rowboat at the jetty](docs/rowboat.jpg) | ![A supply buoy with its marker](docs/supply_buoy.jpg) |
+| ![An eel by the jetty](docs/eel.jpg) | ![The giant crab on the gallery (boss night)](docs/giant_crab.jpg) |
+| ![A lightning fire in the keepers' room](docs/fire.jpg) | ![The generator broke down and the ground floor is flooded](docs/generator_flood.jpg) |
+| ![Settings: rebind keyboard keys and controller buttons](docs/pause.jpg) | |
 
 ## Playing with friends (free)
 
@@ -112,12 +166,20 @@ scenes/
   player.tscn    A keeper (Godot Plush character in your color, fisherman's hat, lantern, camera)
   prop.tscn      Something you can carry (its model comes from items.gd)
   creature.tscn  A Brine Crab (animated crab model)
+  hermit.tscn    A hermit crab (a carryable prop that needs two keepers)
+  gull.tscn, eel.tscn, boss.tscn   Seagull, eel and the giant crab
+  rowboat.tscn   The rowboat
   ship.tscn      A passing ship (Dutch ship model, placed by ship.gd)
   hud.tscn       Clock, oil and glass bars, warnings, dawn shop cards, crew list, chat, pause menu
 scripts/
   game.gd        The rules: the night, fuel, ships, fog, creatures, money, the shop
   player.gd      Walking, ladders, swimming, wind, carrying, using stations, whacking
+  season.gd      The plan for the 7 nights (what each night adds)
+  hazards.gd     Generator failures, lightning fires, rogue waves and the flood
+  sites.gd       Supply buoys and wreck sites you can row out to
+  rowboat.gd     The rowboat: seats, rowing, cargo (boat_model.gd builds its looks)
   creature.gd    Brine Crab behavior (swim → climb the rocks → walk → climb the tower → smash)
+  gull.gd, hermit.gd, eel.gd, boss.gd   The other creatures
   ship.gd        Ships: sail past, wreck if they can't see the light
   prop.gd        Carried items: floating, sea current, wind, teamwork lifting
   items.gd       The item list (oil, salvage): add your own here!
@@ -128,7 +190,9 @@ scripts/
   network.gd     Autoload: host/join (ENet), player list, chat, saved settings
   sfx.gd         Autoload: sound effects (recorded sounds in assets/audio, plus a few voices made in code)
   music.gd       Autoload: music that cross-fades between calm and danger at night
-  settings.gd    Autoload: volumes, mouse sensitivity, fullscreen (saved between launches)
+  settings.gd    Autoload: volumes, mouse and stick sensitivity, graphics quality, voice chat mode (saved between launches)
+  controls.gd    Autoload: controller support, key rebinding, and the key names shown in hints
+  voice.gd       Autoload: voice chat (microphone capture, compression, sending; player.gd plays it in 3D)
   hud.gd         On-screen UI
   main.gd        The title menu; menu_backdrop.gd shows the island behind it
 assets/          Models, textures, sounds, music, fonts and the plush character (see CREDITS.md)
@@ -143,11 +207,13 @@ Some files are **generated** so their layout stays readable in one place. Edit t
 **Network model:** the **host** runs the rules, the creatures, the ships and all item physics, and sends a short
 summary (fuel, weather, money, ...) to everyone 5 times a second. Each player controls **their own keeper**.
 Everyone's waves are synced to the host's clock, so floating things bob on the same waves for every player.
+Voice is sent on its own channel (16 kHz, compressed to about 16 KB/s per speaker) so it never delays the game.
 
 ## Make it yours
 
-- **Tune the difficulty:** night length, oil burn rate, glass strength, creature numbers and the upgrade list are
-  constants at the top of `scripts/game.gd`. Creature speed and health are at the top of `scripts/creature.gd`.
+- **Tune the difficulty:** night length, oil burn rate, glass strength and the upgrade list are constants at the top of
+  `scripts/game.gd`. What each night of the season brings (crabs, fog, gulls, fires, waves, ...) is in `scripts/season.gd`.
+  Creature speed and health are at the top of each creature's script.
 - **New item:** copy an entry in `scripts/items.gd` and change its shapes, mass, value or fuel.
   Add it to `WRECK_LOOT` to have wrecks spill it.
 - **Change the level:** edit `tools/make_game_scene.py` and run it (or edit `scenes/game.tscn` in Godot, but then don't run the script again). If you move the tower, ladders or lamp, update the numbers in `scripts/layout.gd`.

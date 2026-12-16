@@ -1,6 +1,8 @@
 extends Node3D
 ## Rain, fog, lightning, wind sounds and the sunrise. Looks and sounds only:
 ## the host decides the weather (game.gd) and every computer draws it here.
+## Also: the tower's wooden floors creak in the wind, and gulls come back at dawn.
+## The graphics quality setting (settings.gd) is applied here too.
 
 const NIGHT_SKY_TOP := Color(0.01, 0.015, 0.035)
 const NIGHT_SKY_HORIZON := Color(0.05, 0.07, 0.11)
@@ -20,6 +22,11 @@ var _fog_shown := 0.0
 var _dawn_shown := 0.0
 var _flash := 0.0
 var _sea_sound: AudioStreamPlayer
+var _creak_timer := 8.0
+var _creak: AudioStreamPlayer3D
+## The harmless gulls circling at dawn: [model, radius, height, speed, angle].
+var _dawn_gulls: Array = []
+var _gull_call_timer := 2.0
 
 @onready var environment: Environment = $WorldEnvironment.environment
 @onready var sky_material: ProceduralSkyMaterial = environment.sky.sky_material
@@ -47,6 +54,17 @@ func _ready() -> void:
 	_sea_sound.play()
 	wind_sound.bus = Sfx.BUS
 	rain_sound.bus = Sfx.BUS
+	_creak = AudioStreamPlayer3D.new()
+	_creak.bus = Sfx.BUS
+	_creak.max_distance = 16.0
+	_creak.unit_size = 4.0
+	add_child(_creak)
+	Settings.changed.connect(_apply_quality)
+	_apply_quality()
+
+
+func _apply_quality() -> void:
+	Settings.apply_to_world(environment, moon, [get_node_or_null("../Tower/GroundLight")])
 
 
 func set_targets(p_storm: float, p_fog: float, p_dawn: float, p_wind: Vector3) -> void:
@@ -95,7 +113,7 @@ func _process(delta: float) -> void:
 		rain.global_position = camera.global_position + Vector3(wind.x, 10.0, wind.z) * Vector3(-0.4, 1.0, -0.4)
 		sheltered = Layout.is_sheltered(camera.global_position)
 	var rain_amount := clampf(_storm_shown * 1.2 - _dawn_shown, 0.0, 1.0)
-	rain.amount_ratio = 0.0 if sheltered else rain_amount
+	rain.amount_ratio = 0.0 if sheltered else rain_amount * Settings.rain_amount()
 	rain.emitting = rain.amount_ratio > 0.02
 	rain_material.gravity = Vector3(wind.x * 0.8, -40.0, wind.z * 0.8)
 
@@ -108,3 +126,60 @@ func _process(delta: float) -> void:
 	# The surf is loudest down by the water and in a storm.
 	var height := 0.0 if camera == null else clampf((camera.global_position.y - Layout.GROUND_Y) / 12.0, 0.0, 1.0)
 	_sea_sound.volume_db = linear_to_db(0.35 + _storm_shown * 0.65) - 8.0 - height * 6.0 + muffle
+
+	_creak_sounds(delta, camera)
+	_dawn_birds(delta)
+
+
+## Old wood creaking somewhere in the tower (more often when the storm is strong).
+func _creak_sounds(delta: float, camera: Camera3D) -> void:
+	_creak_timer -= delta
+	if _creak_timer > 0.0:
+		return
+	_creak_timer = randf_range(6.0, 14.0) / (1.0 + _storm_shown * 1.5)
+	if camera == null or Layout.flat_distance(camera.global_position) > 9.0 or Sfx.quitting:
+		return
+	var a := randf() * TAU
+	var r := randf_range(1.0, 2.6)
+	_creak.global_position = Vector3(sin(a) * r, randf_range(Layout.GROUND_Y + 0.5, Layout.TOWER_TOP_Y + 1.0), cos(a) * r)
+	_creak.stream = Sfx.get_variations("creak")
+	_creak.pitch_scale = randf_range(0.85, 1.1)
+	_creak.volume_db = randf_range(-10.0, -4.0) + _storm_shown * 3.0
+	_creak.play()
+
+
+## At dawn a few gulls come back and circle the lighthouse, calling.
+func _dawn_birds(delta: float) -> void:
+	var want := _dawn_shown > 0.6
+	if want and _dawn_gulls.is_empty():
+		for i in 4:
+			var model := Node3D.new()
+			var bird := Gull.build_model()
+			model.add_child(bird)
+			add_child(model)
+			var anim: AnimationPlayer = bird.find_children("*", "AnimationPlayer", true, false)[0]
+			anim.play("Flying")
+			anim.speed_scale = randf_range(0.5, 0.8)
+			_dawn_gulls.append([model, randf_range(12.0, 26.0), randf_range(14.0, 22.0),
+				randf_range(0.18, 0.3) * (1 if i % 2 == 0 else -1), randf() * TAU])
+	elif not want and not _dawn_gulls.is_empty():
+		for gull: Array in _dawn_gulls:
+			(gull[0] as Node3D).queue_free()
+		_dawn_gulls.clear()
+	if _dawn_gulls.is_empty():
+		return
+	for gull: Array in _dawn_gulls:
+		gull[4] += gull[3] * delta
+		var model: Node3D = gull[0]
+		var angle: float = gull[4]
+		var radius: float = gull[1]
+		model.position = Vector3(sin(angle) * radius, gull[2] + sin(angle * 3.0) * 1.0, cos(angle) * radius)
+		# Fly along the circle, leaning into the turn.
+		var forward := Vector3(cos(angle), 0, -sin(angle)) * signf(gull[3])
+		model.rotation = Vector3(0, atan2(-forward.x, -forward.z), 0.35 * signf(gull[3]))
+	_gull_call_timer -= delta
+	if _gull_call_timer <= 0.0 and not Sfx.quitting:
+		_gull_call_timer = randf_range(2.5, 7.0)
+		var caller: Node3D = (_dawn_gulls.pick_random() as Array)[0]
+		var call_sound := "gull_long" if randf() < 0.15 else "gull"
+		Sfx.play_at(caller.global_position, call_sound, randf_range(0.9, 1.1), -4.0, 70.0)

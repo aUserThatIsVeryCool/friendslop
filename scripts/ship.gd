@@ -86,7 +86,7 @@ func _think(delta: float) -> void:
 
 	_move_along_path(delta)
 	if in_danger_zone() and game != null:
-		if game.ship_can_see_light():
+		if game.ship_can_see_light(global_position):
 			_lost_time = maxf(0.0, _lost_time - delta * 0.5)
 		else:
 			_lost_time += delta

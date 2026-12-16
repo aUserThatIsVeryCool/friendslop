@@ -8,6 +8,8 @@ static var storm := 0.0
 ## Added to this computer's clock so every player sees the same waves at the same time
 ## (the host sends its clock, see game.gd).
 static var clock_offset := 0.0
+## How deep the ground floor of the tower is flooded after a rogue wave (metres, 0 = dry).
+static var flood := 0.0
 
 
 ## This computer's clock (seconds since the game started).
@@ -29,3 +31,12 @@ static func height(x: float, z: float) -> float:
 	var t := time()
 	var w := sin(x * 0.35 + t * 1.3) * 0.5 + sin(z * 0.27 - t * 1.1) * 0.35 + sin((x + z) * 0.6 + t * 2.1) * 0.15
 	return w * amplitude()
+
+
+## Height of the water at a point, including the flooded ground floor of the tower.
+static func surface(pos: Vector3) -> float:
+	var sea := height(pos.x, pos.z)
+	if flood > 0.0 and pos.y > Layout.GROUND_Y - 1.0 and pos.y < Layout.GROUND_Y + 3.0 \
+			and Layout.flat_distance(pos) < Layout.TOWER_RADIUS_BOTTOM - 0.25:
+		return maxf(sea, Layout.GROUND_Y + flood)
+	return sea

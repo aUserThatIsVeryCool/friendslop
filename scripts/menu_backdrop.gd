@@ -45,6 +45,9 @@ func set_active(active: bool) -> void:
 	world.environment = world.environment.duplicate()
 	world.environment.tonemap_exposure = 1.9
 	world.environment.ambient_light_energy = 0.9
+	Settings.apply_to_world(world.environment, _level.get_node("Weather/Moon"), [_level.get_node("Tower/GroundLight")])
+	# The rowboat's script was taken out, so build its looks here.
+	BoatModel.build(_level.get_node("Rowboat"), [] as Array[Node3D])
 	var sea_mesh: MeshInstance3D = _level.get_node("Sea")
 	_sea = sea_mesh.mesh.material
 	_camera = Camera3D.new()

@@ -61,6 +61,13 @@ static func _build() -> void:
 	_add("chest", "Sea Chest", 55, 250, 0, [
 		_box(Vector3(0.96, 0.62, 0.52), Vector3.ZERO, shape),
 	], _model("treasure_chest", 1.0, Vector3(0, -0.31, 0)))
+	_add("bucket", "Bucket", 3, 0, 0, [
+		_cyl(0.5, 0.3, Vector3.ZERO, shape),
+	], _model("wooden_bucket_02", 0.8, Vector3(0, -0.15, 0)))
+	# Not really an item: the hermit crab (hermit.gd) becomes one when keepers pry it loose.
+	_add("hermit", "Hermit Crab", 70, 0, 0, [
+		_box(Vector3(1.0, 0.55, 0.8), Vector3.ZERO, shape),
+	], {"path": "res://assets/models/crab/crab.glb", "scale": 0.3, "offset": Vector3(0, -0.3, 0), "rotation": Vector3(0, 180, 0)})
 	_add("lifebuoy", "Life Ring", 3, 30, 0, [
 		_cyl(0.78, 0.15, Vector3.ZERO, shape),
 	], _model("lifebuoy", 1.0, Vector3.ZERO, Vector3(-90, 0, 0)))

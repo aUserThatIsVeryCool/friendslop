@@ -21,6 +21,22 @@ const FILES := {
 	"cash": "sfx/cash.ogg",
 	"pop": "sfx/pop.ogg",
 	"gust": "sfx/gust.ogg",
+	"gull_scared": "sfx/gull_scared.ogg",
+	"gull_long": "sfx/gull_long.ogg",
+	"douse": "sfx/douse.ogg",
+	"fill": "sfx/fill.ogg",
+	"generator_fail": "sfx/generator_fail.ogg",
+	"explosion": "sfx/explosion.ogg",
+	"boss_roar": "sfx/boss_roar.ogg",
+	"boss_slam": "sfx/boss_slam.ogg",
+	"eel_hiss": "sfx/eel_hiss.ogg",
+	"big_splash": "sfx/big_splash.ogg",
+	"bubbles": "sfx/bubbles.ogg",
+	"row": "sfx/row.ogg",
+	"clang": "sfx/clang.ogg",
+	"scrape": "sfx/scrape.ogg",
+	"ignite": "sfx/ignite.ogg",
+	"wave_crash": "sfx/wave_crash.ogg",
 	"click": "ui/click.ogg",
 	"hover": "ui/hover.ogg",
 	"buy": "ui/buy.ogg",
@@ -35,9 +51,12 @@ const FILES := {
 	"wind_loop": "ambience/wind_loop.ogg",
 	"rain_loop": "ambience/rain_loop.ogg",
 	"sea_loop": "ambience/sea_loop.ogg",
+	"fire_loop": "ambience/fire_loop.ogg",
+	"generator_loop": "ambience/generator_loop.ogg",
+	"alarm_loop": "ambience/alarm_loop.ogg",
 }
 ## Sounds with several takes, picked at random each time: name -> number of files (name_1.ogg ...).
-const VARIATIONS := {"step_wood": 4, "step_ground": 4, "step_wet": 3}
+const VARIATIONS := {"step_wood": 4, "step_ground": 4, "step_wet": 3, "gull": 4, "creak": 3}
 const SYNTH_RATE := 22050
 const BUS := &"SFX"
 
@@ -63,6 +82,8 @@ func _on_node_added(node: Node) -> void:
 
 
 func get_sound(id: String) -> AudioStream:
+	if VARIATIONS.has(id):
+		return get_variations(id)
 	if not _cache.has(id):
 		_cache[id] = _load(id)
 	return _cache[id]
@@ -81,7 +102,7 @@ func get_variations(id: String) -> AudioStream:
 	return _cache[key]
 
 
-## A looping sound (wind, rain, sea). These files are imported with "loop" switched on.
+## A looping sound (wind, rain, sea, fire...). These files are imported with "loop" switched on.
 func get_loop(id: String) -> AudioStream:
 	return get_sound(id)
 

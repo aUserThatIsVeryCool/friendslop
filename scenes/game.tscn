@@ -1,4 +1,4 @@
-[gd_scene load_steps=107 format=3]
+[gd_scene load_steps=112 format=3]
 
 [ext_resource type="Script" path="res://scripts/game.gd" id="1_game"]
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="2_hud"]
@@ -10,55 +10,59 @@
 [ext_resource type="Shader" path="res://shaders/stripes.gdshader" id="8_stripes"]
 [ext_resource type="Shader" path="res://shaders/terrain.gdshader" id="9_terrain"]
 [ext_resource type="FontFile" path="res://assets/fonts/Lilita_One/LilitaOne-Regular.ttf" id="10_LilitaOne-Regular"]
-[ext_resource type="Texture2D" path="res://assets/textures/low_tide_rocks/low_tide_rocks_diff_1k.jpg" id="11_low_tide_rocks_diff_1k"]
-[ext_resource type="Texture2D" path="res://assets/textures/low_tide_rocks/low_tide_rocks_arm_1k.jpg" id="12_low_tide_rocks_arm_1k"]
-[ext_resource type="Texture2D" path="res://assets/textures/aerial_grass_rock/aerial_grass_rock_diff_1k.jpg" id="13_aerial_grass_rock_diff_1k"]
-[ext_resource type="Texture2D" path="res://assets/textures/aerial_grass_rock/aerial_grass_rock_arm_1k.jpg" id="14_aerial_grass_rock_arm_1k"]
-[ext_resource type="Texture2D" path="res://assets/textures/low_tide_rocks/low_tide_rocks_nor_gl_1k.jpg" id="15_low_tide_rocks_nor_gl_1k"]
-[ext_resource type="Texture2D" path="res://assets/textures/plastered_stone_wall/plastered_stone_wall_diff_1k.jpg" id="16_plastered_stone_wall_diff_1k"]
-[ext_resource type="Texture2D" path="res://assets/textures/plastered_stone_wall/plastered_stone_wall_arm_1k.jpg" id="17_plastered_stone_wall_arm_1k"]
-[ext_resource type="Texture2D" path="res://assets/textures/plastered_stone_wall/plastered_stone_wall_nor_gl_1k.jpg" id="18_plastered_stone_wall_nor_gl_1k"]
-[ext_resource type="Texture2D" path="res://assets/textures/old_wood_floor/old_wood_floor_diff_1k.jpg" id="19_old_wood_floor_diff_1k"]
-[ext_resource type="Texture2D" path="res://assets/textures/old_wood_floor/old_wood_floor_arm_1k.jpg" id="20_old_wood_floor_arm_1k"]
-[ext_resource type="Texture2D" path="res://assets/textures/old_wood_floor/old_wood_floor_nor_gl_1k.jpg" id="21_old_wood_floor_nor_gl_1k"]
-[ext_resource type="Texture2D" path="res://assets/textures/old_planks_02/old_planks_02_diff_1k.jpg" id="22_old_planks_02_diff_1k"]
-[ext_resource type="Texture2D" path="res://assets/textures/old_planks_02/old_planks_02_arm_1k.jpg" id="23_old_planks_02_arm_1k"]
-[ext_resource type="Texture2D" path="res://assets/textures/old_planks_02/old_planks_02_nor_gl_1k.jpg" id="24_old_planks_02_nor_gl_1k"]
-[ext_resource type="Texture2D" path="res://assets/textures/metal_grate_rusty/metal_grate_rusty_diff_1k.jpg" id="25_metal_grate_rusty_diff_1k"]
-[ext_resource type="Texture2D" path="res://assets/textures/metal_grate_rusty/metal_grate_rusty_arm_1k.jpg" id="26_metal_grate_rusty_arm_1k"]
-[ext_resource type="Texture2D" path="res://assets/textures/metal_grate_rusty/metal_grate_rusty_nor_gl_1k.jpg" id="27_metal_grate_rusty_nor_gl_1k"]
-[ext_resource type="Texture2D" path="res://assets/textures/green_metal_rust/green_metal_rust_diff_1k.jpg" id="28_green_metal_rust_diff_1k"]
-[ext_resource type="Texture2D" path="res://assets/textures/green_metal_rust/green_metal_rust_arm_1k.jpg" id="29_green_metal_rust_arm_1k"]
-[ext_resource type="Texture2D" path="res://assets/textures/green_metal_rust/green_metal_rust_nor_gl_1k.jpg" id="30_green_metal_rust_nor_gl_1k"]
-[ext_resource type="Texture2D" path="res://assets/textures/painted_plaster_wall/painted_plaster_wall_diff_1k.jpg" id="31_painted_plaster_wall_diff_1k"]
-[ext_resource type="Texture2D" path="res://assets/textures/painted_plaster_wall/painted_plaster_wall_arm_1k.jpg" id="32_painted_plaster_wall_arm_1k"]
-[ext_resource type="PackedScene" path="res://assets/models/rock_07/rock_07_1k.gltf" id="33_rock_07_1k"]
-[ext_resource type="PackedScene" path="res://assets/models/rock_09/rock_09_1k.gltf" id="34_rock_09_1k"]
-[ext_resource type="PackedScene" path="res://assets/models/ocean_buoy/ocean_buoy_1k.gltf" id="35_ocean_buoy_1k"]
-[ext_resource type="PackedScene" path="res://assets/models/wooden_lantern_01/wooden_lantern_01_1k.gltf" id="36_wooden_lantern_01_1k"]
-[ext_resource type="PackedScene" path="res://assets/models/Barrel_01/Barrel_01_1k.gltf" id="37_Barrel_01_1k"]
-[ext_resource type="PackedScene" path="res://assets/models/wooden_bucket_01/wooden_bucket_01_1k.gltf" id="38_wooden_bucket_01_1k"]
-[ext_resource type="PackedScene" path="res://assets/models/worn_metal_rack/worn_metal_rack_1k.gltf" id="39_worn_metal_rack_1k"]
-[ext_resource type="PackedScene" path="res://assets/models/WoodenTable_01/WoodenTable_01_1k.gltf" id="40_WoodenTable_01_1k"]
-[ext_resource type="PackedScene" path="res://assets/models/vintage_oil_lamp/vintage_oil_lamp_1k.gltf" id="41_vintage_oil_lamp_1k"]
-[ext_resource type="PackedScene" path="res://assets/models/painted_wooden_stool/painted_wooden_stool_1k.gltf" id="42_painted_wooden_stool_1k"]
-[ext_resource type="PackedScene" path="res://assets/models/vintage_day_bed/vintage_day_bed_1k.gltf" id="43_vintage_day_bed_1k"]
-[ext_resource type="PackedScene" path="res://assets/models/wall_clock/wall_clock_1k.gltf" id="44_wall_clock_1k"]
-[ext_resource type="PackedScene" path="res://assets/models/lifebuoy/lifebuoy_1k.gltf" id="45_lifebuoy_1k"]
+[ext_resource type="Script" path="res://scripts/hazards.gd" id="11_hazards"]
+[ext_resource type="Script" path="res://scripts/sites.gd" id="12_sites"]
+[ext_resource type="PackedScene" path="res://scenes/rowboat.tscn" id="13_rowboat"]
+[ext_resource type="Texture2D" path="res://assets/textures/low_tide_rocks/low_tide_rocks_diff_1k.jpg" id="14_low_tide_rocks_diff_1k"]
+[ext_resource type="Texture2D" path="res://assets/textures/low_tide_rocks/low_tide_rocks_arm_1k.jpg" id="15_low_tide_rocks_arm_1k"]
+[ext_resource type="Texture2D" path="res://assets/textures/aerial_grass_rock/aerial_grass_rock_diff_1k.jpg" id="16_aerial_grass_rock_diff_1k"]
+[ext_resource type="Texture2D" path="res://assets/textures/aerial_grass_rock/aerial_grass_rock_arm_1k.jpg" id="17_aerial_grass_rock_arm_1k"]
+[ext_resource type="Texture2D" path="res://assets/textures/low_tide_rocks/low_tide_rocks_nor_gl_1k.jpg" id="18_low_tide_rocks_nor_gl_1k"]
+[ext_resource type="Texture2D" path="res://assets/textures/plastered_stone_wall/plastered_stone_wall_diff_1k.jpg" id="19_plastered_stone_wall_diff_1k"]
+[ext_resource type="Texture2D" path="res://assets/textures/plastered_stone_wall/plastered_stone_wall_arm_1k.jpg" id="20_plastered_stone_wall_arm_1k"]
+[ext_resource type="Texture2D" path="res://assets/textures/plastered_stone_wall/plastered_stone_wall_nor_gl_1k.jpg" id="21_plastered_stone_wall_nor_gl_1k"]
+[ext_resource type="Texture2D" path="res://assets/textures/old_wood_floor/old_wood_floor_diff_1k.jpg" id="22_old_wood_floor_diff_1k"]
+[ext_resource type="Texture2D" path="res://assets/textures/old_wood_floor/old_wood_floor_arm_1k.jpg" id="23_old_wood_floor_arm_1k"]
+[ext_resource type="Texture2D" path="res://assets/textures/old_wood_floor/old_wood_floor_nor_gl_1k.jpg" id="24_old_wood_floor_nor_gl_1k"]
+[ext_resource type="Texture2D" path="res://assets/textures/old_planks_02/old_planks_02_diff_1k.jpg" id="25_old_planks_02_diff_1k"]
+[ext_resource type="Texture2D" path="res://assets/textures/old_planks_02/old_planks_02_arm_1k.jpg" id="26_old_planks_02_arm_1k"]
+[ext_resource type="Texture2D" path="res://assets/textures/old_planks_02/old_planks_02_nor_gl_1k.jpg" id="27_old_planks_02_nor_gl_1k"]
+[ext_resource type="Texture2D" path="res://assets/textures/metal_grate_rusty/metal_grate_rusty_diff_1k.jpg" id="28_metal_grate_rusty_diff_1k"]
+[ext_resource type="Texture2D" path="res://assets/textures/metal_grate_rusty/metal_grate_rusty_arm_1k.jpg" id="29_metal_grate_rusty_arm_1k"]
+[ext_resource type="Texture2D" path="res://assets/textures/metal_grate_rusty/metal_grate_rusty_nor_gl_1k.jpg" id="30_metal_grate_rusty_nor_gl_1k"]
+[ext_resource type="Texture2D" path="res://assets/textures/green_metal_rust/green_metal_rust_diff_1k.jpg" id="31_green_metal_rust_diff_1k"]
+[ext_resource type="Texture2D" path="res://assets/textures/green_metal_rust/green_metal_rust_arm_1k.jpg" id="32_green_metal_rust_arm_1k"]
+[ext_resource type="Texture2D" path="res://assets/textures/green_metal_rust/green_metal_rust_nor_gl_1k.jpg" id="33_green_metal_rust_nor_gl_1k"]
+[ext_resource type="Texture2D" path="res://assets/textures/painted_plaster_wall/painted_plaster_wall_diff_1k.jpg" id="34_painted_plaster_wall_diff_1k"]
+[ext_resource type="Texture2D" path="res://assets/textures/painted_plaster_wall/painted_plaster_wall_arm_1k.jpg" id="35_painted_plaster_wall_arm_1k"]
+[ext_resource type="PackedScene" path="res://assets/models/rock_07/rock_07_1k.gltf" id="36_rock_07_1k"]
+[ext_resource type="PackedScene" path="res://assets/models/rock_09/rock_09_1k.gltf" id="37_rock_09_1k"]
+[ext_resource type="PackedScene" path="res://assets/models/ocean_buoy/ocean_buoy_1k.gltf" id="38_ocean_buoy_1k"]
+[ext_resource type="PackedScene" path="res://assets/models/wooden_lantern_01/wooden_lantern_01_1k.gltf" id="39_wooden_lantern_01_1k"]
+[ext_resource type="PackedScene" path="res://assets/models/Barrel_01/Barrel_01_1k.gltf" id="40_Barrel_01_1k"]
+[ext_resource type="PackedScene" path="res://assets/models/wooden_bucket_01/wooden_bucket_01_1k.gltf" id="41_wooden_bucket_01_1k"]
+[ext_resource type="PackedScene" path="res://assets/models/worn_metal_rack/worn_metal_rack_1k.gltf" id="42_worn_metal_rack_1k"]
+[ext_resource type="PackedScene" path="res://assets/models/WoodenTable_01/WoodenTable_01_1k.gltf" id="43_WoodenTable_01_1k"]
+[ext_resource type="PackedScene" path="res://assets/models/vintage_oil_lamp/vintage_oil_lamp_1k.gltf" id="44_vintage_oil_lamp_1k"]
+[ext_resource type="PackedScene" path="res://assets/models/painted_wooden_stool/painted_wooden_stool_1k.gltf" id="45_painted_wooden_stool_1k"]
+[ext_resource type="PackedScene" path="res://assets/models/vintage_day_bed/vintage_day_bed_1k.gltf" id="46_vintage_day_bed_1k"]
+[ext_resource type="PackedScene" path="res://assets/models/wall_clock/wall_clock_1k.gltf" id="47_wall_clock_1k"]
+[ext_resource type="PackedScene" path="res://assets/models/lifebuoy/lifebuoy_1k.gltf" id="48_lifebuoy_1k"]
+[ext_resource type="PackedScene" path="res://assets/models/portable_generator/portable_generator_1k.gltf" id="49_portable_generator_1k"]
 
 [sub_resource type="ShaderMaterial" id="shadermaterial_1"]
 shader = ExtResource("9_terrain")
-shader_parameter/rock_albedo = ExtResource("11_low_tide_rocks_diff_1k")
-shader_parameter/rock_arm = ExtResource("12_low_tide_rocks_arm_1k")
-shader_parameter/grass_albedo = ExtResource("13_aerial_grass_rock_diff_1k")
-shader_parameter/grass_arm = ExtResource("14_aerial_grass_rock_arm_1k")
+shader_parameter/rock_albedo = ExtResource("14_low_tide_rocks_diff_1k")
+shader_parameter/rock_arm = ExtResource("15_low_tide_rocks_arm_1k")
+shader_parameter/grass_albedo = ExtResource("16_aerial_grass_rock_diff_1k")
+shader_parameter/grass_arm = ExtResource("17_aerial_grass_rock_arm_1k")
 
 [sub_resource type="ORMMaterial3D" id="ormmaterial3d_2"]
 albedo_color = Color(0.55, 0.55, 0.6, 1)
-albedo_texture = ExtResource("11_low_tide_rocks_diff_1k")
-orm_texture = ExtResource("12_low_tide_rocks_arm_1k")
+albedo_texture = ExtResource("14_low_tide_rocks_diff_1k")
+orm_texture = ExtResource("15_low_tide_rocks_arm_1k")
 normal_enabled = true
-normal_texture = ExtResource("15_low_tide_rocks_nor_gl_1k")
+normal_texture = ExtResource("18_low_tide_rocks_nor_gl_1k")
 uv1_scale = Vector3(0.5, 0.5, 0.5)
 uv1_triplanar = true
 uv1_world_triplanar = true
@@ -66,10 +70,10 @@ texture_filter = 5
 
 [sub_resource type="ORMMaterial3D" id="ormmaterial3d_3"]
 albedo_color = Color(0.95, 0.9, 0.82, 1)
-albedo_texture = ExtResource("16_plastered_stone_wall_diff_1k")
-orm_texture = ExtResource("17_plastered_stone_wall_arm_1k")
+albedo_texture = ExtResource("19_plastered_stone_wall_diff_1k")
+orm_texture = ExtResource("20_plastered_stone_wall_arm_1k")
 normal_enabled = true
-normal_texture = ExtResource("18_plastered_stone_wall_nor_gl_1k")
+normal_texture = ExtResource("21_plastered_stone_wall_nor_gl_1k")
 uv1_scale = Vector3(0.45, 0.45, 0.45)
 uv1_triplanar = true
 uv1_world_triplanar = true
@@ -77,10 +81,10 @@ texture_filter = 5
 
 [sub_resource type="ORMMaterial3D" id="ormmaterial3d_4"]
 albedo_color = Color(1, 1, 1, 1)
-albedo_texture = ExtResource("19_old_wood_floor_diff_1k")
-orm_texture = ExtResource("20_old_wood_floor_arm_1k")
+albedo_texture = ExtResource("22_old_wood_floor_diff_1k")
+orm_texture = ExtResource("23_old_wood_floor_arm_1k")
 normal_enabled = true
-normal_texture = ExtResource("21_old_wood_floor_nor_gl_1k")
+normal_texture = ExtResource("24_old_wood_floor_nor_gl_1k")
 uv1_scale = Vector3(0.5, 0.5, 0.5)
 uv1_triplanar = true
 uv1_world_triplanar = true
@@ -88,10 +92,10 @@ texture_filter = 5
 
 [sub_resource type="ORMMaterial3D" id="ormmaterial3d_5"]
 albedo_color = Color(0.85, 0.8, 0.75, 1)
-albedo_texture = ExtResource("22_old_planks_02_diff_1k")
-orm_texture = ExtResource("23_old_planks_02_arm_1k")
+albedo_texture = ExtResource("25_old_planks_02_diff_1k")
+orm_texture = ExtResource("26_old_planks_02_arm_1k")
 normal_enabled = true
-normal_texture = ExtResource("24_old_planks_02_nor_gl_1k")
+normal_texture = ExtResource("27_old_planks_02_nor_gl_1k")
 uv1_scale = Vector3(0.6, 0.6, 0.6)
 uv1_triplanar = true
 uv1_world_triplanar = true
@@ -99,10 +103,10 @@ texture_filter = 5
 
 [sub_resource type="ORMMaterial3D" id="ormmaterial3d_6"]
 albedo_color = Color(0.45, 0.38, 0.32, 1)
-albedo_texture = ExtResource("22_old_planks_02_diff_1k")
-orm_texture = ExtResource("23_old_planks_02_arm_1k")
+albedo_texture = ExtResource("25_old_planks_02_diff_1k")
+orm_texture = ExtResource("26_old_planks_02_arm_1k")
 normal_enabled = true
-normal_texture = ExtResource("24_old_planks_02_nor_gl_1k")
+normal_texture = ExtResource("27_old_planks_02_nor_gl_1k")
 uv1_scale = Vector3(0.8, 0.8, 0.8)
 uv1_triplanar = true
 uv1_world_triplanar = true
@@ -110,10 +114,10 @@ texture_filter = 5
 
 [sub_resource type="ORMMaterial3D" id="ormmaterial3d_7"]
 albedo_color = Color(1, 1, 1, 1)
-albedo_texture = ExtResource("25_metal_grate_rusty_diff_1k")
-orm_texture = ExtResource("26_metal_grate_rusty_arm_1k")
+albedo_texture = ExtResource("28_metal_grate_rusty_diff_1k")
+orm_texture = ExtResource("29_metal_grate_rusty_arm_1k")
 normal_enabled = true
-normal_texture = ExtResource("27_metal_grate_rusty_nor_gl_1k")
+normal_texture = ExtResource("30_metal_grate_rusty_nor_gl_1k")
 uv1_scale = Vector3(0.7, 0.7, 0.7)
 uv1_triplanar = true
 uv1_world_triplanar = true
@@ -122,10 +126,10 @@ metallic = 0.6
 
 [sub_resource type="ORMMaterial3D" id="ormmaterial3d_8"]
 albedo_color = Color(0.35, 0.4, 0.38, 1)
-albedo_texture = ExtResource("28_green_metal_rust_diff_1k")
-orm_texture = ExtResource("29_green_metal_rust_arm_1k")
+albedo_texture = ExtResource("31_green_metal_rust_diff_1k")
+orm_texture = ExtResource("32_green_metal_rust_arm_1k")
 normal_enabled = true
-normal_texture = ExtResource("30_green_metal_rust_nor_gl_1k")
+normal_texture = ExtResource("33_green_metal_rust_nor_gl_1k")
 uv1_scale = Vector3(0.6, 0.6, 0.6)
 uv1_triplanar = true
 uv1_world_triplanar = true
@@ -134,10 +138,10 @@ metallic = 0.5
 
 [sub_resource type="ORMMaterial3D" id="ormmaterial3d_9"]
 albedo_color = Color(0.95, 0.25, 0.2, 1)
-albedo_texture = ExtResource("28_green_metal_rust_diff_1k")
-orm_texture = ExtResource("29_green_metal_rust_arm_1k")
+albedo_texture = ExtResource("31_green_metal_rust_diff_1k")
+orm_texture = ExtResource("32_green_metal_rust_arm_1k")
 normal_enabled = true
-normal_texture = ExtResource("30_green_metal_rust_nor_gl_1k")
+normal_texture = ExtResource("33_green_metal_rust_nor_gl_1k")
 uv1_scale = Vector3(0.6, 0.6, 0.6)
 uv1_triplanar = true
 uv1_world_triplanar = true
@@ -162,8 +166,8 @@ transparency = 1
 
 [sub_resource type="ShaderMaterial" id="shadermaterial_13"]
 shader = ExtResource("8_stripes")
-shader_parameter/plaster_albedo = ExtResource("31_painted_plaster_wall_diff_1k")
-shader_parameter/plaster_arm = ExtResource("32_painted_plaster_wall_arm_1k")
+shader_parameter/plaster_albedo = ExtResource("34_painted_plaster_wall_diff_1k")
+shader_parameter/plaster_arm = ExtResource("35_painted_plaster_wall_arm_1k")
 
 [sub_resource type="StandardMaterial3D" id="standardmaterial3d_14"]
 albedo_color = Color(0.95, 0.75, 0.2, 1)
@@ -424,6 +428,9 @@ height = 0.58
 [sub_resource type="BoxShape3D" id="boxshape3d_61"]
 size = Vector3(1.68, 0.5, 0.72)
 
+[sub_resource type="BoxShape3D" id="boxshape3d_62"]
+size = Vector3(0.95, 0.68, 0.66)
+
 [node name="Game" type="Node3D"]
 script = ExtResource("1_game")
 
@@ -483,157 +490,157 @@ material = SubResource("shadermaterial_1")
 
 [node name="Decor" type="Node3D" parent="."]
 
-[node name="Boulder2" parent="Decor" instance=ExtResource("33_rock_07_1k")]
+[node name="Boulder2" parent="Decor" instance=ExtResource("36_rock_07_1k")]
 position = Vector3(5.0428, 0.7397, 12.4555)
 rotation_degrees = Vector3(0.3718, 13.4984, -3.3177)
 scale = Vector3(7.232, 7.232, 7.232)
 
-[node name="Boulder3" parent="Decor" instance=ExtResource("34_rock_09_1k")]
+[node name="Boulder3" parent="Decor" instance=ExtResource("37_rock_09_1k")]
 position = Vector3(6.5932, 0.4613, 11.7488)
 rotation_degrees = Vector3(-13.8381, 225.876, 22.3854)
 scale = Vector3(16.9904, 16.9904, 16.9904)
 
-[node name="Boulder4" parent="Decor" instance=ExtResource("33_rock_07_1k")]
+[node name="Boulder4" parent="Decor" instance=ExtResource("36_rock_07_1k")]
 position = Vector3(9.5477, 1.8406, 10.3125)
 rotation_degrees = Vector3(-10.5195, 51.9318, -19.1104)
 scale = Vector3(10.4339, 10.4339, 10.4339)
 
-[node name="Boulder5" parent="Decor" instance=ExtResource("33_rock_07_1k")]
+[node name="Boulder5" parent="Decor" instance=ExtResource("36_rock_07_1k")]
 position = Vector3(11.6775, -0.1482, 9.1748)
 rotation_degrees = Vector3(-6.3801, 197.188, -21.8606)
 scale = Vector3(9.5557, 9.5557, 9.5557)
 
-[node name="Boulder6" parent="Decor" instance=ExtResource("33_rock_07_1k")]
+[node name="Boulder6" parent="Decor" instance=ExtResource("36_rock_07_1k")]
 position = Vector3(11.9754, 1.101, 6.6364)
 rotation_degrees = Vector3(4.2781, 163.1464, -10.0117)
 scale = Vector3(8.2566, 8.2566, 8.2566)
 
-[node name="Boulder7" parent="Decor" instance=ExtResource("33_rock_07_1k")]
+[node name="Boulder7" parent="Decor" instance=ExtResource("36_rock_07_1k")]
 position = Vector3(14.1814, 0.0102, 3.5873)
 rotation_degrees = Vector3(18.7569, 262.6003, -10.6031)
 scale = Vector3(9.1008, 9.1008, 9.1008)
 
-[node name="Boulder8" parent="Decor" instance=ExtResource("34_rock_09_1k")]
+[node name="Boulder8" parent="Decor" instance=ExtResource("37_rock_09_1k")]
 position = Vector3(13.511, 0.4453, 0.6)
 rotation_degrees = Vector3(-0.5518, 14.1146, 8.4108)
 scale = Vector3(17.2159, 17.2159, 17.2159)
 
-[node name="Boulder9" parent="Decor" instance=ExtResource("33_rock_07_1k")]
+[node name="Boulder9" parent="Decor" instance=ExtResource("36_rock_07_1k")]
 position = Vector3(14.2872, 1.5887, -1.7062)
 rotation_degrees = Vector3(4.7185, 208.7623, -2.1897)
 scale = Vector3(9.7812, 9.7812, 9.7812)
 
-[node name="Boulder10" parent="Decor" instance=ExtResource("33_rock_07_1k")]
+[node name="Boulder10" parent="Decor" instance=ExtResource("36_rock_07_1k")]
 position = Vector3(14.3699, 0.5852, -4.622)
 rotation_degrees = Vector3(10.0746, 232.9664, 24.6548)
 scale = Vector3(7.2427, 7.2427, 7.2427)
 
-[node name="Boulder11" parent="Decor" instance=ExtResource("33_rock_07_1k")]
+[node name="Boulder11" parent="Decor" instance=ExtResource("36_rock_07_1k")]
 position = Vector3(12.1847, 0.3645, -6.5649)
 rotation_degrees = Vector3(-1.9152, 60.4974, -19.1452)
 scale = Vector3(7.0903, 7.0903, 7.0903)
 
-[node name="Boulder12" parent="Decor" instance=ExtResource("33_rock_07_1k")]
+[node name="Boulder12" parent="Decor" instance=ExtResource("36_rock_07_1k")]
 position = Vector3(12.1592, -0.2766, -8.3667)
 rotation_degrees = Vector3(18.5711, 29.0093, -2.5406)
 scale = Vector3(8.5638, 8.5638, 8.5638)
 
-[node name="Boulder13" parent="Decor" instance=ExtResource("34_rock_09_1k")]
+[node name="Boulder13" parent="Decor" instance=ExtResource("37_rock_09_1k")]
 position = Vector3(10.0361, 1.4482, -11.1189)
 rotation_degrees = Vector3(-4.2352, 129.1576, 19.2096)
 scale = Vector3(18.2274, 18.2274, 18.2274)
 
-[node name="Boulder14" parent="Decor" instance=ExtResource("33_rock_07_1k")]
+[node name="Boulder14" parent="Decor" instance=ExtResource("36_rock_07_1k")]
 position = Vector3(6.6164, -0.1595, -11.8669)
 rotation_degrees = Vector3(-0.7519, 212.0845, -11.8627)
 scale = Vector3(7.9333, 7.9333, 7.9333)
 
-[node name="Boulder15" parent="Decor" instance=ExtResource("33_rock_07_1k")]
+[node name="Boulder15" parent="Decor" instance=ExtResource("36_rock_07_1k")]
 position = Vector3(5.7374, 0.3231, -12.8756)
 rotation_degrees = Vector3(9.5247, 185.5769, 5.8796)
 scale = Vector3(10.8124, 10.8124, 10.8124)
 
-[node name="Boulder16" parent="Decor" instance=ExtResource("34_rock_09_1k")]
+[node name="Boulder16" parent="Decor" instance=ExtResource("37_rock_09_1k")]
 position = Vector3(2.2302, 1.6488, -13.2157)
 rotation_degrees = Vector3(14.8937, 141.2564, -5.0511)
 scale = Vector3(22.9961, 22.9961, 22.9961)
 
-[node name="Boulder17" parent="Decor" instance=ExtResource("33_rock_07_1k")]
+[node name="Boulder17" parent="Decor" instance=ExtResource("36_rock_07_1k")]
 position = Vector3(0.5749, -0.4444, -14.4938)
 rotation_degrees = Vector3(-16.8848, 122.4193, -22.3712)
 scale = Vector3(7.8351, 7.8351, 7.8351)
 
-[node name="Boulder18" parent="Decor" instance=ExtResource("33_rock_07_1k")]
+[node name="Boulder18" parent="Decor" instance=ExtResource("36_rock_07_1k")]
 position = Vector3(-1.8263, -0.3463, -13.4641)
 rotation_degrees = Vector3(18.7166, 221.0648, -17.5725)
 scale = Vector3(7.102, 7.102, 7.102)
 
-[node name="Boulder19" parent="Decor" instance=ExtResource("33_rock_07_1k")]
+[node name="Boulder19" parent="Decor" instance=ExtResource("36_rock_07_1k")]
 position = Vector3(-4.7189, 0.3104, -13.1383)
 rotation_degrees = Vector3(24.6551, 167.7562, -0.8083)
 scale = Vector3(10.3957, 10.3957, 10.3957)
 
-[node name="Boulder20" parent="Decor" instance=ExtResource("33_rock_07_1k")]
+[node name="Boulder20" parent="Decor" instance=ExtResource("36_rock_07_1k")]
 position = Vector3(-6.6227, 0.2566, -11.7572)
 rotation_degrees = Vector3(-16.9281, 8.3145, 22.5493)
 scale = Vector3(10.3154, 10.3154, 10.3154)
 
-[node name="Boulder21" parent="Decor" instance=ExtResource("33_rock_07_1k")]
+[node name="Boulder21" parent="Decor" instance=ExtResource("36_rock_07_1k")]
 position = Vector3(-9.1761, 0.7579, -10.0088)
 rotation_degrees = Vector3(23.9251, 310.797, 9.8098)
 scale = Vector3(9.1124, 9.1124, 9.1124)
 
-[node name="Boulder22" parent="Decor" instance=ExtResource("34_rock_09_1k")]
+[node name="Boulder22" parent="Decor" instance=ExtResource("37_rock_09_1k")]
 position = Vector3(-10.965, -0.1824, -8.6993)
 rotation_degrees = Vector3(13.9527, 118.6794, -13.8479)
 scale = Vector3(20.2607, 20.2607, 20.2607)
 
-[node name="Boulder23" parent="Decor" instance=ExtResource("34_rock_09_1k")]
+[node name="Boulder23" parent="Decor" instance=ExtResource("37_rock_09_1k")]
 position = Vector3(-13.7849, 1.5316, -6.3362)
 rotation_degrees = Vector3(11.9937, 81.6262, 0.8819)
 scale = Vector3(22.5467, 22.5467, 22.5467)
 
-[node name="Boulder24" parent="Decor" instance=ExtResource("33_rock_07_1k")]
+[node name="Boulder24" parent="Decor" instance=ExtResource("36_rock_07_1k")]
 position = Vector3(-12.7911, -0.5302, -3.8399)
 rotation_degrees = Vector3(9.6261, 344.3454, -2.6386)
 scale = Vector3(8.0367, 8.0367, 8.0367)
 
-[node name="Boulder25" parent="Decor" instance=ExtResource("33_rock_07_1k")]
+[node name="Boulder25" parent="Decor" instance=ExtResource("36_rock_07_1k")]
 position = Vector3(-15.1593, 1.7875, -0.7388)
 rotation_degrees = Vector3(-13.6577, 70.8142, -14.7813)
 scale = Vector3(7.8818, 7.8818, 7.8818)
 
-[node name="Boulder26" parent="Decor" instance=ExtResource("33_rock_07_1k")]
+[node name="Boulder26" parent="Decor" instance=ExtResource("36_rock_07_1k")]
 position = Vector3(-14.9282, 1.5011, 1.5703)
 rotation_degrees = Vector3(14.9822, 30.5203, 8.0293)
 scale = Vector3(9.6119, 9.6119, 9.6119)
 
-[node name="Boulder27" parent="Decor" instance=ExtResource("33_rock_07_1k")]
+[node name="Boulder27" parent="Decor" instance=ExtResource("36_rock_07_1k")]
 position = Vector3(-14.0442, 1.2754, 4.6257)
 rotation_degrees = Vector3(14.4568, 119.7062, 15.0412)
 scale = Vector3(7.7141, 7.7141, 7.7141)
 
-[node name="Boulder28" parent="Decor" instance=ExtResource("34_rock_09_1k")]
+[node name="Boulder28" parent="Decor" instance=ExtResource("37_rock_09_1k")]
 position = Vector3(-12.2696, 0.4035, 6.8497)
 rotation_degrees = Vector3(-16.4998, 45.7338, -17.4425)
 scale = Vector3(21.7984, 21.7984, 21.7984)
 
-[node name="Boulder29" parent="Decor" instance=ExtResource("34_rock_09_1k")]
+[node name="Boulder29" parent="Decor" instance=ExtResource("37_rock_09_1k")]
 position = Vector3(-11.465, -0.2346, 9.4102)
 rotation_degrees = Vector3(7.8634, 126.1467, 2.433)
 scale = Vector3(23.8424, 23.8424, 23.8424)
 
-[node name="Boulder30" parent="Decor" instance=ExtResource("33_rock_07_1k")]
+[node name="Boulder30" parent="Decor" instance=ExtResource("36_rock_07_1k")]
 position = Vector3(-9.3356, 1.8272, 9.5109)
 rotation_degrees = Vector3(21.6812, 156.1714, 18.5871)
 scale = Vector3(9.1063, 9.1063, 9.1063)
 
-[node name="Boulder31" parent="Decor" instance=ExtResource("33_rock_07_1k")]
+[node name="Boulder31" parent="Decor" instance=ExtResource("36_rock_07_1k")]
 position = Vector3(-6.8289, 0.0296, 11.8778)
 rotation_degrees = Vector3(4.3219, 93.3713, -4.0494)
 scale = Vector3(7.9622, 7.9622, 7.9622)
 
-[node name="Boulder32" parent="Decor" instance=ExtResource("33_rock_07_1k")]
+[node name="Boulder32" parent="Decor" instance=ExtResource("36_rock_07_1k")]
 position = Vector3(-5.9423, 0.2845, 13.8044)
 rotation_degrees = Vector3(20.2148, 151.4262, 20.8861)
 scale = Vector3(9.3334, 9.3334, 9.3334)
@@ -841,7 +848,7 @@ position = Vector3(26.0455, 0, 21.8548)
 script = ExtResource("5_bobber")
 metadata/blink = true
 
-[node name="Model" parent="Decor/Buoy0" instance=ExtResource("35_ocean_buoy_1k")]
+[node name="Model" parent="Decor/Buoy0" instance=ExtResource("38_ocean_buoy_1k")]
 position = Vector3(0, -0.2, 0)
 rotation_degrees = Vector3(0, 0, 0)
 scale = Vector3(1.2, 1.2, 1.2)
@@ -857,7 +864,7 @@ position = Vector3(8.7998, 0, -32.8415)
 script = ExtResource("5_bobber")
 metadata/blink = true
 
-[node name="Model" parent="Decor/Buoy1" instance=ExtResource("35_ocean_buoy_1k")]
+[node name="Model" parent="Decor/Buoy1" instance=ExtResource("38_ocean_buoy_1k")]
 position = Vector3(0, -0.2, 0)
 rotation_degrees = Vector3(0, 0, 0)
 scale = Vector3(1.2, 1.2, 1.2)
@@ -873,7 +880,7 @@ position = Vector3(-31.9495, 0, 11.6287)
 script = ExtResource("5_bobber")
 metadata/blink = true
 
-[node name="Model" parent="Decor/Buoy2" instance=ExtResource("35_ocean_buoy_1k")]
+[node name="Model" parent="Decor/Buoy2" instance=ExtResource("38_ocean_buoy_1k")]
 position = Vector3(0, -0.2, 0)
 rotation_degrees = Vector3(0, 0, 0)
 scale = Vector3(1.2, 1.2, 1.2)
@@ -925,7 +932,7 @@ mesh = SubResource("cylindermesh_25")
 position = Vector3(0.7, -1.6, 3.3)
 mesh = SubResource("cylindermesh_25")
 
-[node name="Lantern" parent="Decor/Jetty" instance=ExtResource("36_wooden_lantern_01_1k")]
+[node name="Lantern" parent="Decor/Jetty" instance=ExtResource("39_wooden_lantern_01_1k")]
 position = Vector3(0.7, 0.07, 3.3)
 rotation_degrees = Vector3(0, 0, 0)
 scale = Vector3(0.9, 0.9, 0.9)
@@ -936,12 +943,12 @@ light_color = Color(1, 0.75, 0.45, 1)
 light_energy = 1.6
 omni_range = 8
 
-[node name="Barrel" parent="Decor/Jetty" instance=ExtResource("37_Barrel_01_1k")]
+[node name="Barrel" parent="Decor/Jetty" instance=ExtResource("40_Barrel_01_1k")]
 position = Vector3(-0.45, 0.06, -2.6)
 rotation_degrees = Vector3(0, 30, 0)
 scale = Vector3(1, 1, 1)
 
-[node name="Bucket" parent="Decor/Jetty" instance=ExtResource("38_wooden_bucket_01_1k")]
+[node name="Bucket" parent="Decor/Jetty" instance=ExtResource("41_wooden_bucket_01_1k")]
 position = Vector3(0.4, 0.06, -2.9)
 rotation_degrees = Vector3(0, 70, 0)
 scale = Vector3(1, 1, 1)
@@ -959,13 +966,14 @@ text = "THE COVE\nthe sea current washes things up here"
 
 [node name="DoorBarrels" type="StaticBody3D" parent="Decor"]
 position = Vector3(1.9, 2.5, 3.6)
+metadata/station = "rain_barrel"
 
-[node name="BarrelA" parent="Decor/DoorBarrels" instance=ExtResource("37_Barrel_01_1k")]
+[node name="BarrelA" parent="Decor/DoorBarrels" instance=ExtResource("40_Barrel_01_1k")]
 position = Vector3(0, 0, 0)
 rotation_degrees = Vector3(0, 20, 0)
 scale = Vector3(1, 1, 1)
 
-[node name="BarrelB" parent="Decor/DoorBarrels" instance=ExtResource("37_Barrel_01_1k")]
+[node name="BarrelB" parent="Decor/DoorBarrels" instance=ExtResource("40_Barrel_01_1k")]
 position = Vector3(0.62, 0, -0.25)
 rotation_degrees = Vector3(0, 75, 0)
 scale = Vector3(1, 1, 1)
@@ -974,7 +982,18 @@ scale = Vector3(1, 1, 1)
 position = Vector3(0.3, 0.45, -0.12)
 shape = SubResource("boxshape3d_27")
 
-[node name="DoorLantern" parent="Decor" instance=ExtResource("36_wooden_lantern_01_1k")]
+[node name="Label" type="Label3D" parent="Decor/DoorBarrels"]
+position = Vector3(0.3, 1.25, 0)
+pixel_size = 0.004
+billboard = 1
+font = ExtResource("10_LilitaOne-Regular")
+font_size = 32
+outline_size = 14
+outline_modulate = Color(0.05, 0.06, 0.1, 1)
+modulate = Color(0.7, 0.85, 1, 1)
+text = "RAIN BARREL"
+
+[node name="DoorLantern" parent="Decor" instance=ExtResource("39_wooden_lantern_01_1k")]
 position = Vector3(-1.15, 2.5, 3.7)
 rotation_degrees = Vector3(0, 25, 0)
 scale = Vector3(0.9, 0.9, 0.9)
@@ -1340,7 +1359,7 @@ font_size = 48
 outline_size = 14
 outline_modulate = Color(0.05, 0.06, 0.1, 1)
 modulate = Color(1, 0.85, 0.5, 1)
-text = "FOG HORN [E]"
+text = "FOG HORN"
 
 [node name="Ladder1" type="Area3D" parent="Tower" groups=["ladders"]]
 position = Vector3(-2.2, 5.4, 0)
@@ -1532,7 +1551,7 @@ text = "STORAGE\ndrop salvage here = $$$"
 position = Vector3(-2.05, 2.5, -1.8)
 rotation_degrees = Vector3(0, 48.7153, 0)
 
-[node name="Model" parent="Tower/OilRack" instance=ExtResource("39_worn_metal_rack_1k")]
+[node name="Model" parent="Tower/OilRack" instance=ExtResource("42_worn_metal_rack_1k")]
 position = Vector3(0, 0, 0)
 rotation_degrees = Vector3(0, 0, 0)
 scale = Vector3(0.8, 0.8, 0.8)
@@ -1541,7 +1560,7 @@ scale = Vector3(0.8, 0.8, 0.8)
 position = Vector3(0, 0.76, 0)
 shape = SubResource("boxshape3d_58")
 
-[node name="Bucket" parent="Tower/OilRack" instance=ExtResource("38_wooden_bucket_01_1k")]
+[node name="Bucket" parent="Tower/OilRack" instance=ExtResource("41_wooden_bucket_01_1k")]
 position = Vector3(0.15, 0.62, 0)
 rotation_degrees = Vector3(0, 0, 0)
 scale = Vector3(0.7, 0.7, 0.7)
@@ -1566,12 +1585,12 @@ font_size = 40
 outline_size = 14
 outline_modulate = Color(0.05, 0.06, 0.1, 1)
 modulate = Color(1, 0.9, 0.6, 1)
-text = "THE LAMP [E]"
+text = "THE LAMP"
 
 [node name="Table" type="StaticBody3D" parent="Tower"]
 position = Vector3(1.2, 7, 1.4)
 
-[node name="Model" parent="Tower/Table" instance=ExtResource("40_WoodenTable_01_1k")]
+[node name="Model" parent="Tower/Table" instance=ExtResource("43_WoodenTable_01_1k")]
 position = Vector3(0, 0, 0)
 rotation_degrees = Vector3(0, 0, 0)
 scale = Vector3(0.6, 1.35, 1)
@@ -1580,7 +1599,7 @@ scale = Vector3(0.6, 1.35, 1)
 position = Vector3(0, 0.37, 0)
 shape = SubResource("boxshape3d_59")
 
-[node name="OilLamp" parent="Tower/Table" instance=ExtResource("41_vintage_oil_lamp_1k")]
+[node name="OilLamp" parent="Tower/Table" instance=ExtResource("44_vintage_oil_lamp_1k")]
 position = Vector3(0.25, 0.74, -0.05)
 rotation_degrees = Vector3(0, 0, 0)
 scale = Vector3(0.45, 0.45, 0.45)
@@ -1594,7 +1613,7 @@ omni_range = 3.5
 [node name="Stool" type="StaticBody3D" parent="Tower"]
 position = Vector3(0.45, 7, 2.05)
 
-[node name="Model" parent="Tower/Stool" instance=ExtResource("42_painted_wooden_stool_1k")]
+[node name="Model" parent="Tower/Stool" instance=ExtResource("45_painted_wooden_stool_1k")]
 position = Vector3(0, 0, 0)
 rotation_degrees = Vector3(0, 20, 0)
 scale = Vector3(1, 1, 1)
@@ -1607,7 +1626,7 @@ shape = SubResource("cylindershape3d_60")
 position = Vector3(1.35, 7, -1.75)
 rotation_degrees = Vector3(0, -38, 0)
 
-[node name="Model" parent="Tower/Bunk" instance=ExtResource("43_vintage_day_bed_1k")]
+[node name="Model" parent="Tower/Bunk" instance=ExtResource("46_vintage_day_bed_1k")]
 position = Vector3(0, 0, 0.03)
 rotation_degrees = Vector3(0, 0, 0)
 scale = Vector3(0.85, 0.85, 0.85)
@@ -1616,15 +1635,40 @@ scale = Vector3(0.85, 0.85, 0.85)
 position = Vector3(0, 0.25, 0)
 shape = SubResource("boxshape3d_61")
 
-[node name="WallClock" parent="Tower" instance=ExtResource("44_wall_clock_1k")]
+[node name="WallClock" parent="Tower" instance=ExtResource("47_wall_clock_1k")]
 position = Vector3(-2.1789, 9.3, -1.5257)
 rotation_degrees = Vector3(0, 415, 0)
 scale = Vector3(1.5, 1.5, 1.5)
 
-[node name="LifeRing" parent="Tower" instance=ExtResource("45_lifebuoy_1k")]
+[node name="LifeRing" parent="Tower" instance=ExtResource("48_lifebuoy_1k")]
 position = Vector3(-2.5548, 5, 1.475)
 rotation_degrees = Vector3(0, 480, 0)
 scale = Vector3(0.9, 0.9, 0.9)
+
+[node name="Generator" type="StaticBody3D" parent="Tower"]
+position = Vector3(2.15, 2.5, 1.35)
+rotation_degrees = Vector3(0, 57.875, 0)
+metadata/station = "generator"
+
+[node name="Model" parent="Tower/Generator" instance=ExtResource("49_portable_generator_1k")]
+position = Vector3(0, 0, 0)
+rotation_degrees = Vector3(0, 180, 0)
+scale = Vector3(1.15, 1.15, 1.15)
+
+[node name="Shape" type="CollisionShape3D" parent="Tower/Generator"]
+position = Vector3(0, 0.34, 0)
+shape = SubResource("boxshape3d_62")
+
+[node name="Label" type="Label3D" parent="Tower/Generator"]
+position = Vector3(0, 1.05, 0)
+pixel_size = 0.004
+billboard = 1
+font = ExtResource("10_LilitaOne-Regular")
+font_size = 32
+outline_size = 14
+outline_modulate = Color(0.05, 0.06, 0.1, 1)
+modulate = Color(1, 0.85, 0.5, 1)
+text = "GENERATOR"
 
 [node name="GroundLight" type="OmniLight3D" parent="Tower"]
 position = Vector3(0, 5.6, 0)
@@ -1658,6 +1702,24 @@ position = Vector3(-1, 2.5, -1.6)
 
 [node name="BarrelSpawn" type="Marker3D" parent="."]
 position = Vector3(-0.2, 2.5, -1.4)
+
+[node name="BucketSpawns" type="Node3D" parent="."]
+
+[node name="Bucket0" type="Marker3D" parent="BucketSpawns"]
+position = Vector3(1.3, 2.5, 2.5)
+
+[node name="Bucket1" type="Marker3D" parent="BucketSpawns"]
+position = Vector3(1.55, 2.5, 2)
+
+[node name="Hazards" type="Node3D" parent="."]
+script = ExtResource("11_hazards")
+
+[node name="Sites" type="Node3D" parent="."]
+script = ExtResource("12_sites")
+
+[node name="Rowboat" parent="." instance=ExtResource("13_rowboat")]
+position = Vector3(5.4, 0, 17.5)
+rotation_degrees = Vector3(0, 180, 0)
 
 [node name="Players" type="Node3D" parent="."]
 

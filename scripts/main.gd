@@ -41,7 +41,7 @@ func _ready() -> void:
 	%CreditsButton.pressed.connect(_open_window.bind(%CreditsWindow))
 	%HelpButton.pressed.connect(_open_window.bind(%HelpWindow))
 	for window in windows:
-		(window.get_node("Center/Panel/VBox/CloseButton") as Button).pressed.connect(window.hide)
+		(window.get_node("Center/Panel/VBox/CloseButton") as Button).pressed.connect(_close_window.bind(window))
 	%CreditsText.text = Credits.TEXT + "\n\n[color=#ffcc6b][b]LICENSE: GODOT ENGINE[/b][/color]\n[color=#a8b5cc]%s[/color]" \
 		% Engine.get_license_text().replace("[", "[lb]")
 	address_edit.text_submitted.connect(func(_t: String) -> void: _on_join_pressed())
@@ -53,17 +53,32 @@ func _ready() -> void:
 	_set_busy(false)
 	_set_status("")
 	Music.play("menu", 0.7)
+	Controls.device_changed.connect(_focus_for_controller)
 	_handle_command_line()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if menu.visible and event.is_action_pressed("pause"):
 		for window in windows:
-			window.hide()
+			_close_window(window)
 
 
 func _open_window(window: Control) -> void:
 	window.show()
+	(window.get_node("Center/Panel/VBox/CloseButton") as Button).grab_focus()
+
+
+func _close_window(window: Control) -> void:
+	if not window.visible:
+		return
+	window.hide()
+	_focus_for_controller()
+
+
+## With a controller there is no mouse pointer: put the focus on a button so it can be pressed.
+func _focus_for_controller() -> void:
+	if Controls.using_joypad and menu.visible and get_viewport().gui_get_focus_owner() == null:
+		host_button.grab_focus()
 
 
 func _on_level_started(_node: Node) -> void:

@@ -28,8 +28,10 @@ func apply_state(p_lit: bool, p_angle: float, p_speed: float, p_width: float, ex
 	if exact:
 		_angle = p_angle
 	else:
-		# Nudge toward the host's angle instead of jumping, so the beams never stutter.
-		_angle += angle_difference(_angle, p_angle) * 0.35
+		# Nudge toward the host's angle instead of jumping, so the beams never stutter
+		# (but jump when far off, e.g. right after joining).
+		var off := angle_difference(_angle, p_angle)
+		_angle = p_angle if absf(off) > 0.6 else _angle + off * 0.35
 
 
 func _process(delta: float) -> void:

@@ -51,6 +51,7 @@ var _shown_anim := ""
 
 func _ready() -> void:
 	add_to_group("creatures")
+	add_to_group("crabs")
 	global_position = sync_pos
 	rotation.y = sync_yaw
 	_dress_crab()
@@ -58,17 +59,23 @@ func _ready() -> void:
 
 ## Makes the crab readable at night (a little glow and a rim) and gives it glowing eyes.
 func _dress_crab() -> void:
-	for anim_name in _anim.get_animation_list():
-		_anim.get_animation(anim_name).loop_mode = Animation.LOOP_LINEAR
-	var mesh: MeshInstance3D = $Model/Crab.find_children("*", "MeshInstance3D", true, false)[0]
+	dress_crab($Model/Crab, Color(0.35, 0.08, 0.05), 0.6)
+
+
+## Also used for the giant crab (boss.gd) and the hermit crab.
+static func dress_crab(crab: Node3D, glow: Color, glow_energy: float) -> AnimationPlayer:
+	var anim: AnimationPlayer = crab.find_children("*", "AnimationPlayer", true, false)[0]
+	for anim_name in anim.get_animation_list():
+		anim.get_animation(anim_name).loop_mode = Animation.LOOP_LINEAR
+	var mesh: MeshInstance3D = crab.find_children("*", "MeshInstance3D", true, false)[0]
 	var skin := (mesh.mesh.surface_get_material(0) as StandardMaterial3D).duplicate() as StandardMaterial3D
 	skin.roughness = 0.35
 	skin.rim_enabled = true
 	skin.rim = 0.7
 	skin.rim_tint = 0.6
 	skin.emission_enabled = true
-	skin.emission = Color(0.35, 0.08, 0.05)
-	skin.emission_energy_multiplier = 0.6
+	skin.emission = glow
+	skin.emission_energy_multiplier = glow_energy
 	mesh.material_override = skin
 	var eye_material := StandardMaterial3D.new()
 	eye_material.albedo_color = Color(0.7, 1.0, 0.4)
@@ -79,7 +86,7 @@ func _dress_crab() -> void:
 	eye_mesh.radius = 0.1
 	eye_mesh.height = 0.2
 	eye_mesh.material = eye_material
-	var skeleton: Skeleton3D = $Model/Crab.find_children("*", "Skeleton3D", true, false)[0]
+	var skeleton: Skeleton3D = crab.find_children("*", "Skeleton3D", true, false)[0]
 	for bone_name in ["left eye", "right eye"]:
 		var attachment := BoneAttachment3D.new()
 		attachment.bone_name = bone_name
@@ -88,6 +95,7 @@ func _dress_crab() -> void:
 		eye.mesh = eye_mesh
 		eye.position = Vector3(0, 0.12, 0)
 		attachment.add_child(eye)
+	return anim
 
 
 func _physics_process(delta: float) -> void:

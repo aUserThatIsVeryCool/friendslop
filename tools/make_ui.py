@@ -189,6 +189,24 @@ variation("Swatch", "Button",
           styles__pressed=box(t, (1, 1, 1), radius=14, border=3, border_color=AMBER, margin=(0, 0)),
           styles__focus=empty)
 
+# Tabs (the settings) and drop-down lists
+tab = lambda bg, border: box(t, bg, radius=10, border=2 if border else 0, border_color=border or (0, 0, 0, 0),
+                             margin=(14, 6))
+put("TabContainer", fonts__font=bold, font_sizes__font_size=16, colors__font_selected_color=col(AMBER),
+    colors__font_hovered_color=col((1, 1, 1)), colors__font_unselected_color=col(DIM),
+    colors__font_disabled_color=col((*DIM, 0.4)), constants__side_margin=0,
+    styles__tab_selected=tab((0.15, 0.19, 0.29, 0.95), (*AMBER, 0.7)),
+    styles__tab_hovered=tab((0.12, 0.15, 0.23, 0.9), None),
+    styles__tab_unselected=tab((0.06, 0.08, 0.13, 0.7), None),
+    styles__tab_disabled=tab((0.06, 0.08, 0.13, 0.4), None),
+    styles__tab_focus=box(t, (0, 0, 0, 0), radius=10, border=2, border_color=(*AMBER, 0.8), margin=(14, 6)),
+    styles__panel=box(t, (0.02, 0.03, 0.06, 0.45), radius=12, border=1, margin=(14, 12)),
+    styles__tabbar_background=empty)
+put("PopupMenu", fonts__font=body, font_sizes__font_size=17, colors__font_color=col(TEXT),
+    colors__font_hover_color=col((1, 1, 1)), colors__font_separator_color=col(DIM),
+    styles__panel=box(t, (*INK, 0.97), radius=10, border=1, margin=(8, 8)),
+    styles__hover=box(t, (0.21, 0.27, 0.4, 1), radius=8, margin=(8, 4)))
+
 # Text input
 put("LineEdit", fonts__font=body, font_sizes__font_size=18, colors__font_color=col(TEXT),
     colors__font_placeholder_color=col((*DIM, 0.6)), colors__caret_color=col(AMBER),
@@ -345,6 +363,20 @@ pill = h.node("AlertPanel", "PanelContainer", root, unique=True, theme_type_vari
               mouse_filter=IGNORE, **anchor(0.5, 0, -150, 18, 150, 18, 2))
 h.node("AlertLabel", "Label", pill, unique=True, theme_type_variation='&"HudLabel"',
        theme_override_font_sizes__font_size=20, text=q("The lamp is out!"), horizontal_alignment=1, **IN)
+# The boss night: the giant crab's push meter (top, under the warnings).
+card = h.node("BossPanel", "PanelContainer", root, unique=True, theme_type_variation='&"HudPanel"', visible=False,
+              mouse_filter=IGNORE, **anchor(0.5, 0, -230, 70, 230, 70, 2))
+v = h.node("VBox", "VBoxContainer", card, theme_override_constants__separation=5, **IN)
+row = h.node("TitleRow", "HBoxContainer", v, theme_override_constants__separation=8, **IN)
+h.node("Title", "Label", row, theme_type_variation='&"HeaderSmall"', theme_override_colors__font_color=col(DANGER),
+       text=q("THE GIANT CRAB"), **IN)
+spacer(h, row)
+h.node("BossKnockoffs", "Label", row, unique=True, theme_type_variation='&"Caption"', text=q("pushed off 0 / 3"), **IN)
+bar(h, "BossBar", v, DANGER, 14)
+h.node("BossHint", "Label", v, unique=True, theme_type_variation='&"Caption"', horizontal_alignment=1,
+       text=q("Whack it together to push it off the tower!"), **IN)
+# Markers for places out at sea (supply buoys, wrecks). hud.gd fills this.
+h.node("Waypoints", "Control", root, unique=True, mouse_filter=IGNORE, layout_mode=1, **full_rect())
 pill = h.node("PhasePanel", "PanelContainer", root, unique=True, theme_type_variation='&"Pill"',
               mouse_filter=IGNORE, **anchor(0.5, 1, -150, -132, 150, -132, 2, 0))
 h.node("PhaseLabel", "RichTextLabel", pill, unique=True, bbcode_enabled=True, fit_content=True, autowrap_mode=0,
@@ -405,7 +437,7 @@ h.node("ChatInput", "LineEdit", chat, unique=True, placeholder_text=q("Say somet
 # Pause menu.
 pm = h.node("PauseMenu", "ColorRect", root, unique=True, color=col((0.01, 0.02, 0.04, 0.6)), layout_mode=1, **full_rect())
 cc = h.node("Center", "CenterContainer", pm, layout_mode=1, **full_rect())
-p = h.node("Panel", "PanelContainer", cc, custom_minimum_size=v2(820, 0), **IN)
+p = h.node("Panel", "PanelContainer", cc, custom_minimum_size=v2(1000, 0), **IN)
 v = h.node("VBox", "VBoxContainer", p, theme_override_constants__separation=14, **IN)
 row = h.node("TitleRow", "HBoxContainer", v, theme_override_constants__separation=14, **IN)
 h.node("Title", "Label", row, theme_type_variation='&"HeaderMedium"', text=q("PAUSED"), **IN)
@@ -414,11 +446,12 @@ h.node("Note", "Label", row, theme_type_variation='&"Caption"', size_flags_horiz
 cols = h.node("Columns", "HBoxContainer", v, theme_override_constants__separation=28, **IN)
 left = h.node("Controls", "VBoxContainer", cols, size_flags_horizontal=3, theme_override_constants__separation=10, **IN)
 h.node("Title", "Label", left, theme_type_variation='&"HeaderSmall"', text=q("CONTROLS"), **IN)
-h.node("ControlsGrid", "GridContainer", left, unique=True, columns=2, theme_override_constants__h_separation=12,
-       theme_override_constants__v_separation=7, **IN)
-right = h.node("Settings", "VBoxContainer", cols, custom_minimum_size=v2(300, 0), theme_override_constants__separation=10, **IN)
+sc = h.node("Scroll", "ScrollContainer", left, custom_minimum_size=v2(0, 400), horizontal_scroll_mode=0, **IN)
+h.node("ControlsGrid", "GridContainer", sc, unique=True, columns=2, theme_override_constants__h_separation=12,
+       theme_override_constants__v_separation=7, size_flags_horizontal=3, **IN)
+right = h.node("Settings", "VBoxContainer", cols, custom_minimum_size=v2(440, 0), theme_override_constants__separation=10, **IN)
 h.node("Title", "Label", right, theme_type_variation='&"HeaderSmall"', text=q("SETTINGS"), **IN)
-h.node("SettingsPanel", "VBoxContainer", right, script=SETTINGS_SCRIPT, **IN)
+h.node("SettingsPanel", "VBoxContainer", right, script=SETTINGS_SCRIPT, size_flags_vertical=3, **IN)
 h.node("Sep", "HSeparator", v, **IN)
 row = h.node("Buttons", "HBoxContainer", v, theme_override_constants__separation=12, **IN)
 h.node("ResumeButton", "Button", row, unique=True, theme_type_variation='&"PrimaryButton"', size_flags_horizontal=3,
@@ -510,8 +543,8 @@ def window(name, title, width):
     return box_
 
 
-b = window("SettingsWindow", "Settings", 460)
-m.node("SettingsPanel", "VBoxContainer", b, script=SETTINGS_SCRIPT, **IN)
+b = window("SettingsWindow", "Settings", 580)
+m.node("SettingsPanel", "VBoxContainer", b, script=SETTINGS_SCRIPT, custom_minimum_size=v2(0, 420), **IN)
 m.node("CloseButton", "Button", b, theme_type_variation='&"PrimaryButton"', custom_minimum_size=v2(0, 50), text=q("Done"), **IN)
 b = window("CreditsWindow", "Credits", 760)
 s = m.node("Scroll", "ScrollContainer", b, custom_minimum_size=v2(0, 420), horizontal_scroll_mode=0, **IN)
