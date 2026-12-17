@@ -50,7 +50,11 @@ const BUILDING_HEIGHT := 3.0
 ## The fog horn machine inside the fog signal house (its trumpets point out to sea).
 const HORN_POS := Vector3(11.3, 3.4, 1.5)
 ## Where keepers wake up: the middle of the cottage.
-const SPAWN_POS := Vector3(-8.4, GROUND_Y, 2.6)
+## Where keepers appear: two short rows in the cottage, in front of the crew board (west half,
+## so the way from the oil store to the door stays free).
+const SPAWN_POS := Vector3(-9.55, GROUND_Y, 2.0)
+## The keeper's logbook on the cottage table (sign it to start the night) and the crew board above it.
+const LOGBOOK_POS := Vector3(-10.6, GROUND_Y + 0.8, 2.68)
 ## The land: flat around the tower and toward the cove, a bluff to the north-west, a knoll to the east.
 const BLUFF_CENTER := Vector2(-11.5, -8.0)
 const BLUFF_RADIUS := 7.5

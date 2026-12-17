@@ -135,6 +135,7 @@ STAIRS_SCRIPT = ext_res("Script", "res://scripts/stairs.gd")
 FLICKER_SCRIPT = ext_res("Script", "res://scripts/flicker.gd")
 ISLAND_SCRIPT = ext_res("Script", "res://scripts/island.gd")
 CLOCKWORK_SCRIPT = ext_res("Script", "res://scripts/clockwork.gd")
+CREW_BOARD_SCRIPT = ext_res("Script", "res://scripts/crew_board.gd")
 
 terrain = sub("ShaderMaterial", shader=TERRAIN_SHADER,
               shader_parameter__rock_albedo=tex("low_tide_rocks", "diff"),
@@ -859,7 +860,43 @@ model("Model", "WoodenTable_01", CT + "/Table", scale=(0.6, 1.35, 1.0))
 node("Shape", "CollisionShape3D", parent=CT + "/Table", position=v3(0, 0.37, 0), shape=sub("BoxShape3D", size=v3(1.05, 0.74, 0.64)))
 model("OilLamp", "vintage_oil_lamp", CT + "/Table", pos=(0.25, 0.74, -0.05), scale=0.45)
 warm_light("OilLampLight", CT + "/Table", (0.25, 1.0, -0.05), 0.9, 5.0)
-node("Stool", "StaticBody3D", parent=CT, position=v3(-0.9, 0.04, -1.4))
+
+# The lobby: the crew board on the wall above the table and the keeper's logbook on the table.
+# Between nights everyone signs the logbook when they are ready; the host signs it to start the night.
+# crew_board.gd writes the names onto the board and the signatures into the book.
+# Must match Layout.LOGBOOK_POS.
+paper = mat(0.93, 0.89, 0.78, rough=0.95)
+brass = mat(0.7, 0.55, 0.25, rough=0.35, metal=0.8)
+node("CrewBoard", "Node3D", parent=CT, position=v3(-CH[0] + BW + 0.01, 1.72, -0.6), rotation_degrees=v3(0, 90, 0), script=CREW_BOARD_SCRIPT)
+node("Frame", "MeshInstance3D", parent=CT + "/CrewBoard", position=v3(0, 0, 0.015), mesh=sub("BoxMesh", material=dark_planks, size=v3(1.3, 1.1, 0.03)))
+node("Paper", "MeshInstance3D", parent=CT + "/CrewBoard", position=v3(0, -0.02, 0.033), cast_shadow="0",
+     mesh=sub("BoxMesh", material=paper, size=v3(1.18, 0.98, 0.004)))
+pin = sub("SphereMesh", material=brass, radius="0.012", height="0.024", radial_segments="8", rings="4")
+for i, (x, y) in enumerate(((-0.55, 0.43), (0.55, 0.43), (-0.55, -0.47), (0.55, -0.47))):
+    node("Pin%d" % i, "MeshInstance3D", parent=CT + "/CrewBoard", position=v3(x, y, 0.036), mesh=pin)
+# The logbook lies open towards the room (a reader looks along the book's -Z, towards the wall).
+LB = CT + "/Logbook"
+node("Logbook", "StaticBody3D", parent=CT, position=v3(-1.6, 0.78, -0.32), rotation_degrees=v3(0, 90, 0), metadata__station='"logbook"')
+node("Shape", "CollisionShape3D", parent=LB, position=v3(0, 0.07, 0), shape=sub("BoxShape3D", size=v3(0.5, 0.16, 0.36)))
+node("Cover", "MeshInstance3D", parent=LB, position=v3(0, 0.01, 0), mesh=sub("BoxMesh", material=mat(0.3, 0.08, 0.06, rough=0.7), size=v3(0.47, 0.02, 0.33)))
+page = sub("BoxMesh", material=paper, size=v3(0.215, 0.022, 0.3))
+for side, sx in (("L", -1), ("R", 1)):
+    node("Page" + side, "MeshInstance3D", parent=LB, position=v3(sx * 0.112, 0.031, 0), rotation_degrees=v3(0, 0, sx * 3), mesh=page)
+rule = sub("BoxMesh", material=mat(0.55, 0.62, 0.75, rough=0.9), size=v3(0.18, 0.001, 0.002))
+for i in range(9):
+    node("Rule%d" % i, "MeshInstance3D", parent=LB, position=v3(0.112, 0.0435 + 0.0, -0.105 + i * 0.026), rotation_degrees=v3(0, 0, 3), mesh=rule,
+         cast_shadow="0")
+# The writing sits on the pages (children of the tilted pages, so it follows their slope).
+node("Heading", "Label3D", parent=LB + "/PageL", position=v3(0, 0.0115, -0.1), rotation_degrees=v3(-90, 0, 0), pixel_size="0.0011", shaded="true",
+     font=LABEL_FONT, font_size="28", outline_size="0", modulate=col(0.2, 0.12, 0.08), text='"KEEPER\'S LOG"')
+node("NightLine", "Label3D", parent=LB + "/PageL", position=v3(0, 0.0115, -0.045), rotation_degrees=v3(-90, 0, 0), pixel_size="0.0011", shaded="true",
+     font=LABEL_FONT, font_size="24", outline_size="0", modulate=col(0.35, 0.3, 0.26), text='"Night 1"')
+node("Signatures", "Node3D", parent=LB + "/PageR", position=v3(0, 0.0115, 0), rotation_degrees=v3(-90, 0, 0))
+node("Pen", "MeshInstance3D", parent=LB, position=v3(0.29, 0.012, 0.03), rotation_degrees=v3(90, 35, 0),
+     mesh=sub("CylinderMesh", material=mat(0.08, 0.08, 0.1, rough=0.4, metal=0.3), top_radius="0.005", bottom_radius="0.006", height="0.17", radial_segments="8"))
+node("Inkwell", "MeshInstance3D", parent=LB, position=v3(0.3, 0.025, -0.13),
+     mesh=sub("CylinderMesh", material=mat(0.05, 0.06, 0.1, 0.9, rough=0.1, metal=0.2), top_radius="0.022", bottom_radius="0.03", height="0.05", radial_segments="12"))
+node("Stool", "StaticBody3D", parent=CT, position=v3(-2.3, 0.04, -0.85))  # between the table and the wall
 model("Model", "painted_wooden_stool", CT + "/Stool", rot=(0, 20, 0))
 node("Shape", "CollisionShape3D", parent=CT + "/Stool", position=v3(0, 0.29, 0), shape=sub("CylinderShape3D", radius="0.2", height="0.58"))
 node("Rug", "MeshInstance3D", parent=CT, position=v3(0.2, 0.046, 1.3), cast_shadow="0",

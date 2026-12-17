@@ -110,7 +110,12 @@ Planned: flare gun, harpoon, an oil hoist up the stairwell, lightning rod, rope 
    ✅ graphics quality settings, ✅ dawn gulls and creaking wood, ✅ an accurate light station (a slender tower with one
    spiral stair, a watch room with the lens clockwork, a lantern with a Fresnel lens, a keeper's cottage and a fog signal
    house). Still to do: an original keeper character (the Godot plush is a stand-in).
-4. **Steam pass**: Steam lobbies (no more IP addresses), achievements, the store page, a trailer from the funniest clips.
+3b. ✅ **Multiplayer flow pass**: a clearer title screen (Play Solo / Host / Join, your keeper in your color, the version number),
+   a join window with games on your network and recent servers, automatic port opening (UPnP) and an invite panel with Copy,
+   clear connection messages (version, full, timed out, not found), unique names, a lobby in the cottage with a crew board,
+   ready marks and the keeper's logbook, kick for the host, and per-person voice volume and mute.
+   *Still open:* saving a season to continue later, and an end-of-season screen with the crew's stats.
+4. **Steam pass**: Steam lobbies (invites through Steam, no addresses at all), achievements, the store page, a trailer from the funniest clips.
 5. **Content pass 2**: a second and third lighthouse, cosmetics, daily storm.
 
 **Costs:** Godot is free. Publishing on Steam costs a one-time **$100** per game.

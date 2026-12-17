@@ -323,6 +323,33 @@ func ship_wrecked(ship: Ship) -> void:
 
 
 ## Someone pressed [E] at a station: the lamp, the horn, the clockwork, the rain barrel, or near a fire.
+## Signing the keeper's logbook in the cottage (or pressing R): the host starts the night (or a
+## new season); everyone else marks themselves ready on the crew board, or takes it back.
+@rpc("any_peer", "call_local", "reliable")
+func request_sign() -> void:
+	if not multiplayer.is_server():
+		return
+	var id := Network.sender_id()
+	if id == 1:
+		match phase:
+			Phase.LOBBY, Phase.DAWN:
+				_start_night()
+			Phase.FIRED, Phase.WON:
+				_reset_run()
+			_:
+				return
+	elif phase == Phase.LOBBY or phase == Phase.DAWN:
+		Network.set_ready(id, not Network.is_ready(id))
+	else:
+		return
+	_play_at.rpc(Layout.LOGBOOK_POS, "scribble", 0.0)
+
+
+## Can people sign the logbook right now (between nights)?
+func signing_open() -> bool:
+	return phase != Phase.NIGHT
+
+
 @rpc("any_peer", "call_local", "reliable")
 func request_interact(station: String) -> void:
 	if not multiplayer.is_server():
@@ -611,6 +638,7 @@ func _start_night() -> void:
 	if phase == Phase.LOBBY:
 		night = 1
 	phase = Phase.NIGHT
+	Network.clear_ready()
 	night_time = 0.0
 	wrecks = 0
 	ships_saved = 0
@@ -696,6 +724,7 @@ func _fire_crew() -> void:
 ## After being fired (or after winning): a brand new season.
 func _reset_run() -> void:
 	phase = Phase.LOBBY
+	Network.clear_ready()
 	night = 1
 	nights_survived = 0
 	season_saved = 0
@@ -783,17 +812,13 @@ func _held_prop(id: int, kind: String) -> Prop:
 	return null
 
 
-# --- Input (R to start, 1/2/3 to buy) ---------------------------------------------------------------------
+# --- Input (R to sign the logbook from anywhere, 1/2/3 to buy) --------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
 	if hud.blocks_input():
 		return
-	if event.is_action_pressed("start_shift") and multiplayer.is_server():
-		match phase:
-			Phase.LOBBY, Phase.DAWN:
-				_start_night()
-			Phase.FIRED, Phase.WON:
-				_reset_run()
+	if event.is_action_pressed("start_shift"):
+		request_sign.rpc_id(1)
 	elif phase == Phase.DAWN:
 		for slot in 3:
 			if event.is_action_pressed("buy_%d" % (slot + 1)):
@@ -802,8 +827,23 @@ func _unhandled_input(event: InputEvent) -> void:
 
 # --- Sharing the state ----------------------------------------------------------------------------------
 
+## A short line about the game ("Night 3 of 7"), for the list of games on the local network.
+func status_line() -> String:
+	match phase:
+		Phase.LOBBY:
+			return "In the lobby"
+		Phase.NIGHT:
+			return "Night %d of %d" % [night, Season.NIGHTS]
+		Phase.DAWN:
+			return "Dawn, before night %d" % night
+		Phase.FIRED:
+			return "Just got fired"
+	return "Season won"
+
+
 func _send_state() -> void:
 	_state_timer = STATE_INTERVAL
+	Network.status_text = status_line()
 	_receive_state.rpc({
 		"phase": phase, "night": night, "time": night_time, "fuel": fuel, "glass": glass,
 		"money": money, "wrecks": wrecks, "saved": ships_saved, "earned": night_earned,
@@ -916,8 +956,10 @@ func _on_player_registered(id: int) -> void:
 		return
 	var info: Dictionary = Network.players[id]
 	var index := players_root.get_child_count()
-	var pos := Layout.SPAWN_POS + Vector3(-1.1 + (index % 4) * 0.75, 0.1, floorf(index / 4.0) * 0.8)  # in the cottage
-	player_spawner.spawn({"id": id, "name": info["name"], "color": info["color"], "pos": pos})
+	var pos := Layout.SPAWN_POS + Vector3((index % 2) * 0.7, 0.1, floorf(index / 2.0) * 0.7)  # in the cottage
+	# Between nights everyone starts facing the crew board and the logbook; during a night, the door.
+	var yaw := PI / 2.0 if signing_open() else -PI / 2.0
+	player_spawner.spawn({"id": id, "name": info["name"], "color": info["color"], "pos": pos, "yaw": yaw})
 
 
 func _on_player_left(id: int) -> void:
@@ -1004,6 +1046,7 @@ func _build_player(data: Dictionary) -> Node:
 	player.player_name = data["name"]
 	player.player_color = data["color"]
 	player.sync_pos = data["pos"]
+	player.sync_yaw = data.get("yaw", 0.0)
 	return player
 
 

@@ -7,7 +7,7 @@ row out to supply buoys, put out fires, and whack the creatures that climb the t
 On the last night a **giant crab** climbs the tower, and it takes the whole crew to push it off.
 Talk to your crew with **proximity voice chat**: you hear friends louder up close and muffled through walls.
 
-![The title screen](docs/menu.jpg)
+![The title screen: your keeper in your raincoat color, then Play Solo, Host or Join](docs/menu.jpg)
 
 Everything is free: the [Godot engine](https://godotengine.org) (MIT license), the built-in networking,
 and the ways to play online described below. The models, textures, sounds, music and fonts are free assets that may
@@ -25,13 +25,16 @@ by Tibo (MIT). Every asset, its author and license is listed in [CREDITS.md](CRE
 1. Download **Godot 4.8** (standard version, not .NET) from https://godotengine.org/download. No install needed.
 2. Open Godot, click **Import**, and select the `project.godot` file in this folder.
 3. Press **F5** (or the ▶ button) to play.
-4. Click **Host a Game**, then press **R** (controller: **Back**) to start the first night.
+4. Pick a name and a raincoat color, then click **Play Solo** (or **Host a Game** to play with friends).
+5. You start in the keeper's cottage at dusk. **Sign the logbook** on the table (or press **R**, controller: **Back**)
+   to start the first night.
 
 ### Test multiplayer on your own PC
 
 In Godot, open **Debug → Customize Run Instances…**, enable **multiple instances** and set the count to 2.
 Give the first instance the launch argument `--host` and the second `--join=127.0.0.1`.
-Press F5 and two windows open, already connected.
+Press F5 and two windows open, already connected. Other launch arguments: `--solo`, `--name=Keeper`, `--port=7800`,
+`--no-upnp` and `--no-lan`. They only apply to that launch and don't change your saved settings.
 
 ## How to play
 
@@ -47,7 +50,7 @@ Every key and button can be changed in **Esc → Settings → Controls**, and th
 | **Hold left mouse** | Hold RT | Grab and carry (heavy things need friends) |
 | **Right mouse** | LT | Throw what you're carrying |
 | **Mouse wheel** | RB / D-pad down | Rotate the item you're carrying |
-| **E** | X | Use: lamp, fog horn, clockwork (hold), rowboat, water bucket |
+| **E** | X | Use: logbook, lamp, fog horn, clockwork (hold), rowboat, water bucket |
 | **F** | B | Whack a creature, or shove a friend |
 | **Q** | Y | Yell (scares seagulls away) |
 | **B** (hold) | LB (hold) | Push to talk (voice chat) |
@@ -55,8 +58,18 @@ Every key and button can be changed in **Esc → Settings → Controls**, and th
 | **Tab** (hold) | D-pad up (hold) | Show the full status: money, wrecks, lamp and the whole crew |
 | **T** or **Enter** | | Chat |
 | **1 / 2 / 3** | D-pad left / up / right | Buy an upgrade in the dawn shop |
-| **Esc** | Start | Pause menu with controls and settings (the game keeps running for everyone else) |
-| **R** | Back | Start the night (host only) |
+| **Esc** | Start | Pause menu: the crew (voice volume, mute, remove), invite friends, controls and settings (the game keeps running for everyone else) |
+| **R** | Back | Sign the logbook: you're ready (the host's signature starts the night) |
+
+### Before the night: the lobby
+
+Every game starts in the **keeper's cottage at dusk**. The **crew board** on the wall lists everyone in their raincoat color,
+with a tick for each keeper who is ready. To get ready, **sign the logbook** on the table below it (or press **R**).
+Your name appears on the page. Sign again to cross it out. When the host signs, the night starts for everyone.
+The host can start without waiting for every tick; the board just shows who is still getting ready.
+
+If you're hosting, a small **Invite friends** card shows your address in the lobby. **Esc** shows it again with a **Copy** button.
+In the pause menu the host can also **remove** a player (click Remove, then Sure?). A removed player can't come back into that game.
 
 ### The season: 7 nights
 
@@ -143,7 +156,7 @@ can be turned off in **Esc → Settings → Controls**.
 Survive until 6 AM and you get paid. Gulls come back and circle the lighthouse. Then everyone can spend the shared money
 in the **dawn shop** (keys 1, 2, 3): bigger oil tank, cleaner wick, wider beams, thicker glass, more supply drops,
 a faster lens, a bigger horn, sea legs, a toolbox (frees a jammed clockwork faster) and long oars (faster rowing).
-The host presses **R** for the next night.
+Everyone signs the logbook again when they're ready, and the host's signature starts the next night (**R** works too).
 
 ### Voice chat
 
@@ -151,6 +164,8 @@ Voice chat works over the same connection as the game, so there's nothing extra 
 Your voice comes from your keeper: friends hear you **louder up close and muffled through walls**, and a speaker icon in the
 crew list shows who is talking. In **Esc → Settings → Sound & Voice** choose **Push to talk** (hold **B** / **LB**, the default),
 **Open mic** (with a mic gate slider and a mic test meter), or **Off**. The voices volume slider sets how loud friends are.
+Too loud, too quiet or too much background noise from one friend? **Esc → Crew** has a **volume slider (0–200%)** and a
+**mute button for each person**. Only you hear the change.
 
 ### Settings for weaker PCs
 
@@ -159,29 +174,45 @@ crew list shows who is talking. In **Esc → Settings → Sound & Voice** choose
 
 | | |
 |---|---|
+| ![The lobby at dusk: the crew board in the cottage, with ready ticks](docs/lobby.jpg) | ![Sign the keeper's logbook to get ready (the host's signature starts the night)](docs/logbook.jpg) |
+| ![Join a game: games on your network, recent servers, or type an address](docs/join.jpg) | ![The pause menu: voice volume and mute for each person, Remove, and the invite again](docs/pause_crew.jpg) |
 | ![The lighthouse in the storm](docs/storm.jpg) | ![Third person view (V)](docs/third_person.jpg) |
 | ![The island from the west: the bluff, the cottage, the tower](docs/island.jpg) | ![The lantern, the gallery and the dome](docs/tower.jpg) |
 | ![The tower door, the keeper's cottage and the fog signal house](docs/entrance.jpg) | ![Up the spiral stair: three turns to the watch room](docs/spiral_stairs.jpg) |
 | ![The keeper's cottage: oil store, salvage corner, bunks](docs/cottage.jpg) | ![The watch room and the clockwork that turns the lens](docs/watch_room.jpg) |
 | ![The Fresnel lens, a crab on the gallery](docs/lamp_room.jpg) | ![Fog: sound the horn in the fog signal house](docs/fog_horn.jpg) |
-| ![Dawn and the shop](docs/dawn_shop.jpg) | ![Settings: rebind keyboard keys and controller buttons](docs/pause.jpg) |
+| ![Dawn and the shop](docs/dawn_shop.jpg) | ![The pause menu: the crew, invite friends, and settings (rebind keys and controller buttons)](docs/pause.jpg) |
 | ![The rowboat at the jetty](docs/rowboat.jpg) | ![A supply buoy and its marker, seen from the gallery](docs/supply_buoy.jpg) |
 | ![An eel by the jetty](docs/eel.jpg) | ![The giant crab on the gallery (boss night)](docs/giant_crab.jpg) |
 | ![A lightning fire in the cottage](docs/fire.jpg) | ![A rogue wave flooded the tower and jammed the clockwork](docs/flood.jpg) |
 
 ## Playing with friends (free)
 
-One person **hosts**, everyone else **joins** with the host's IP address. The default port is **7777** (UDP).
-Everyone needs the same version of the game.
+One person clicks **Host a Game**, everyone else clicks **Join a Game**. Up to 8 keepers can play.
 
 | Situation | What to do |
 |---|---|
-| **Same Wi-Fi / LAN** | The host finds their local IP (Windows: `ipconfig`, Mac/Linux: `ip a` or system settings, usually `192.168.x.x`). Friends type it into the join field. Done. |
-| **Over the internet: easiest** | Everyone installs a free virtual-LAN app such as [Tailscale](https://tailscale.com) or [ZeroTier](https://www.zerotier.com) and joins the same network. Friends then join with the host's Tailscale/ZeroTier IP (for Tailscale that's a `100.x.x.x` address). No router setup. |
-| **Over the internet: no extra app** | The host forwards **UDP port 7777** on their router to their PC, then shares their public IP (search "what is my ip"). |
+| **Same Wi-Fi / LAN** | Nothing to type: the host's game shows up by itself under **Games on your network** in the join window. Click it. |
+| **Over the internet** | The host's game asks the router to open its port by itself (**UPnP**; most home routers allow it). The host presses **Esc** and finds the address under **Invite friends**, with a **Copy** button. Friends paste it into the join field. |
+| **The router won't open the port** | Everyone installs a free virtual-LAN app such as [Tailscale](https://tailscale.com) or [ZeroTier](https://www.zerotier.com) and joins the same network. Friends then join with the host's Tailscale/ZeroTier address (for Tailscale that's a `100.x.x.x` address; the invite panel shows it too). Or forward **UDP port 7777** on the router to the host's PC by hand. |
 
-If joining fails: check the IP, make sure the host clicked **Host a Game** first, and allow the game through the host's firewall
-(Windows shows a popup the first time you host. Click "Allow").
+- The join field takes an address with or without a port: `192.168.1.20`, `203.0.113.5:7800`, a host name, or `[IPv6]:port`.
+- **Recent** lists the last 5 games you joined. Click one to join it again (× forgets it).
+- **Main menu → Advanced** has the port (7777 by default), the automatic router setup and the local network
+  announcement (it answers on UDP port 7787, on your local network only).
+- If two players have the same name, the second one gets a number ("Keeper 2").
+
+When joining doesn't work, the game says why:
+
+| Message | What it means |
+|---|---|
+| *Different game versions* | The host and you have different versions (both are shown). Everyone needs the same version. |
+| *The crew is full* | The game already has 8 keepers. Try again when someone leaves. |
+| *No answer from ...* | The host's game isn't running, the address is wrong, or (over the internet) the port isn't open. |
+| *Couldn't find ...* | The host name doesn't exist. Check for typos. |
+| *The host closed the game* / *Lost the connection* | The host left on purpose, or the connection broke. |
+
+Allow the game through the host's firewall (Windows shows a popup the first time you host. Click "Allow").
 
 ## Sharing the game as a real program
 
@@ -190,6 +221,8 @@ If joining fails: check the IP, make sure the host clicked **Host a Game** first
 3. Send the exported files to your friends or upload them to [itch.io](https://itch.io) (free hosting).
 
 The in-game **Credits** screen already shows every credit and license the assets ask for, so an exported build is covered.
+When you share a new build, raise the version in **Project → Project Settings → Application → Config → Version**
+(it's shown on the title screen). Friends with an older build then get a clear "different game versions" message instead of a broken game.
 
 ## How it works (for tinkerers)
 
@@ -224,14 +257,19 @@ scripts/
   island.gd      Builds the island's ground (hills, cliffs, the cove) from layout.gd
   stairs.gd      Builds the spiral stairs and cuts the stairwells from layout.gd
   ocean.gd       The wave formula (the same as shaders/sea.gdshader, so things float on the waves you see)
-  network.gd     Autoload: host/join (ENet), player list, chat, saved settings
+  network.gd     Autoload: host/join (ENet), the join handshake (version, full crew, unique names), ready marks, kick,
+                 recent servers, invite addresses, chat, saved settings
+  discovery.gd   Finds games on the same Wi-Fi/LAN (small UDP broadcasts) and answers for the host
+  port_opener.gd Asks the router to open the host's port (UPnP), in a background thread
+  crew_board.gd  The crew board and the logbook pages in the cottage
   sfx.gd         Autoload: sound effects (recorded sounds in assets/audio, plus a few voices made in code)
   music.gd       Autoload: music that cross-fades between calm and danger at night
   settings.gd    Autoload: volumes, mouse and stick sensitivity, graphics quality, voice chat mode (saved between launches)
   controls.gd    Autoload: controller support, key rebinding, and the key names shown in hints
   voice.gd       Autoload: voice chat (microphone capture, compression, sending; player.gd plays it in 3D)
   hud.gd         On-screen UI
-  main.gd        The title menu; menu_backdrop.gd shows the island behind it
+  main.gd        The title menu and the join window; menu_backdrop.gd shows the island behind it,
+                 keeper_preview.gd your keeper in your color
 assets/          Models, textures, sounds, music, fonts and the plush character (see CREDITS.md)
 ui/              The UI theme (colors, fonts, buttons) and icons
 tools/           Python scripts that generate game.tscn, the UI scenes and theme, the credits and the audio files
@@ -241,7 +279,8 @@ Some files are **generated** so their layout stays readable in one place. Edit t
 `python3 tools/make_game_scene.py` (the island and tower), `python3 tools/make_ui.py` (theme, HUD and menu),
 `python3 tools/make_credits.py` (CREDITS.md and the in-game credits).
 
-**Network model:** the **host** runs the rules, the creatures, the ships and all item physics, and sends a short
+**Network model:** a joiner first says hello (game, version, name, color). The host answers yes or no with a reason,
+and only then does the joiner get the level (Godot's SceneMultiplayer authentication). The **host** runs the rules, the creatures, the ships and all item physics, and sends a short
 summary (fuel, weather, money, ...) to everyone 5 times a second. Each player controls **their own keeper**.
 Everyone's waves are synced to the host's clock, so floating things bob on the same waves for every player.
 Voice is sent on its own channel (16 kHz, compressed to about 16 KB/s per speaker) so it never delays the game.

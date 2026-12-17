@@ -183,6 +183,15 @@ danger = dict(normal=((0.45, 0.11, 0.09, 0.95), (1, 0.5, 0.4, 0.3)), hover=((0.6
               pressed=((0.35, 0.08, 0.06, 1), DANGER), disabled=((0.3, 0.12, 0.1, 0.5), (0, 0, 0, 0)))
 variation("DangerButton", "Button",
           **{"styles__" + k: box(t, bg, radius=12, border=2, border_color=bc, margin=(18, 9)) for k, (bg, bc) in danger.items()})
+choice = dict(normal=((0.13, 0.17, 0.27, 0.96), (1, 1, 1, 0.08)), hover=((0.19, 0.25, 0.38, 1), (*AMBER, 0.7)),
+              pressed=((0.1, 0.13, 0.2, 1), AMBER), disabled=((0.15, 0.17, 0.22, 0.5), (1, 1, 1, 0.03)))
+variation("ChoiceButton", "Button",
+          **{"styles__" + k: box(t, bg, radius=14, border=2, border_color=bc, margin=(10, 10)) for k, (bg, bc) in choice.items()})
+variation("ChoicePrimary", "Button",
+          **{"styles__" + k: box(t, bg, radius=14, border=0, bottom=4, border_color=(*bc[:3], 0.9) if len(bc) == 3 else bc,
+                                 margin=(10, 10)) for k, (bg, bc) in primary.items()})
+variation("ListButton", "Button", fonts__font=body, font_sizes__font_size=17,
+          **{"styles__" + k: box(t, bg, radius=10, border=1, border_color=bc, margin=(12, 7)) for k, (bg, bc) in btn.items()})
 variation("Swatch", "Button",
           styles__normal=box(t, (1, 1, 1), radius=14, border=3, border_color=(0, 0, 0, 0.35), margin=(0, 0)),
           styles__hover=box(t, (1, 1, 1), radius=14, border=3, border_color=(1, 1, 1, 0.8), margin=(0, 0)),
@@ -337,6 +346,19 @@ h.node("WrecksCaption", "Label", row, theme_type_variation='&"Caption"', theme_o
        text=q("wrecks"), **IN)
 h.node("WreckIcons", "HBoxContainer", row, unique=True, theme_override_constants__separation=2, **IN)
 
+# Under it, in the lobby only (host): the addresses friends can join with.
+card = h.node("InviteCard", "PanelContainer", root, unique=True, theme_type_variation='&"HudPanelSmall"', visible=False,
+              custom_minimum_size=v2(196, 0), mouse_filter=IGNORE, **anchor(0, 0, 16, 112, 212, 112))
+v = h.node("VBox", "VBoxContainer", card, theme_override_constants__separation=3, **IN)
+row = h.node("TitleRow", "HBoxContainer", v, theme_override_constants__separation=7, **IN)
+icon(h, "Icon", row, "host", 15, modulate=col(AMBER))
+h.node("Title", "Label", row, theme_type_variation='&"HeaderSmall"', theme_override_font_sizes__font_size=13,
+       text=q("INVITE FRIENDS"), **IN)
+h.node("InviteLines", "VBoxContainer", v, unique=True, theme_override_constants__separation=1, **IN)
+h.node("InviteHint", "RichTextLabel", v, unique=True, bbcode_enabled=True, fit_content=True, autowrap_mode=0,
+       scroll_active=False, mouse_filter=IGNORE, theme_override_font_sizes__normal_font_size=13,
+       theme_override_font_sizes__bold_font_size=13, text=q("[Esc] copy the address"), **IN)
+
 # Top right: the crew. Hidden during the night unless you hold the status key; while hidden,
 # only the names of people who are talking show up here.
 card = h.node("CrewCard", "PanelContainer", root, unique=True, theme_type_variation='&"HudPanelSmall"',
@@ -451,9 +473,15 @@ h.node("Title", "Label", row, theme_type_variation='&"HeaderMedium"', text=q("PA
 h.node("Note", "Label", row, theme_type_variation='&"Caption"', size_flags_horizontal=3, size_flags_vertical=4,
        horizontal_alignment=2, text=q("The night goes on for everyone else!"), **IN)
 cols = h.node("Columns", "HBoxContainer", v, theme_override_constants__separation=28, **IN)
-left = h.node("Controls", "VBoxContainer", cols, size_flags_horizontal=3, theme_override_constants__separation=10, **IN)
-h.node("Title", "Label", left, theme_type_variation='&"HeaderSmall"', text=q("CONTROLS"), **IN)
-sc = h.node("Scroll", "ScrollContainer", left, custom_minimum_size=v2(0, 400), horizontal_scroll_mode=0, **IN)
+tabs = h.node("Tabs", "TabContainer", cols, unique=True, size_flags_horizontal=3, custom_minimum_size=v2(0, 440), **IN)
+# The crew: everyone's voice volume, mute, and (host) remove. Under it, how friends join.
+crew = h.node("Crew", "VBoxContainer", tabs, theme_override_constants__separation=10, **IN)
+sc = h.node("Scroll", "ScrollContainer", crew, custom_minimum_size=v2(0, 210), size_flags_vertical=3, horizontal_scroll_mode=0, **IN)
+h.node("PauseCrew", "VBoxContainer", sc, unique=True, size_flags_horizontal=3, theme_override_constants__separation=6, **IN)
+h.node("Sep", "HSeparator", crew, **IN)
+h.node("InviteTitle", "Label", crew, theme_type_variation='&"HeaderSmall"', text=q("INVITE FRIENDS"), **IN)
+h.node("PauseInvite", "VBoxContainer", crew, unique=True, theme_override_constants__separation=6, **IN)
+sc = h.node("How to play", "ScrollContainer", tabs, horizontal_scroll_mode=0, **IN)  # (the tab title; the settings have "Controls")
 h.node("ControlsGrid", "GridContainer", sc, unique=True, columns=2, theme_override_constants__h_separation=12,
        theme_override_constants__v_separation=7, size_flags_horizontal=3, **IN)
 right = h.node("Settings", "VBoxContainer", cols, custom_minimum_size=v2(440, 0), theme_override_constants__separation=10, **IN)
@@ -503,27 +531,44 @@ m.node("Tagline", "Label", v, theme_type_variation='&"Caption"', theme_override_
 
 card = m.node("Card", "PanelContainer", v, theme_type_variation='&"Card"', custom_minimum_size=v2(520, 0), **IN)
 f = m.node("Form", "VBoxContainer", card, theme_override_constants__separation=10, **IN)
-m.node("YouLabel", "Label", f, theme_type_variation='&"HeaderSmall"', text=q("YOUR KEEPER"), **IN)
-row = m.node("YouRow", "HBoxContainer", f, theme_override_constants__separation=10, **IN)
+# Your keeper: a live preview (keeper_preview.gd, drawn by its own little 3D world) next to name and color.
+keeper = m.node("KeeperRow", "HBoxContainer", f, theme_override_constants__separation=14, **IN)
+frame = m.node("PreviewFrame", "PanelContainer", keeper, custom_minimum_size=v2(118, 138), mouse_filter=IGNORE,
+               theme_override_styles__panel=box(m, (0.02, 0.03, 0.06, 0.55), radius=12, margin=(0, 0)), **IN)
+m.node("Preview", "TextureRect", frame, unique=True, expand_mode=1, stretch_mode=5, mouse_filter=IGNORE, **IN)
+vp = m.node("KeeperViewport", "SubViewport", keeper, unique=True, own_world_3d=True, transparent_bg=True,
+            size="Vector2i(236, 276)", render_target_update_mode=4, msaa_3d=2)
+m.node("KeeperPreview", "Node3D", vp, unique=True, script=m.ext_res("Script", "res://scripts/keeper_preview.gd"))
+kf = m.node("KeeperForm", "VBoxContainer", keeper, size_flags_horizontal=3, alignment=1, theme_override_constants__separation=10, **IN)
+m.node("YouLabel", "Label", kf, theme_type_variation='&"HeaderSmall"', text=q("YOUR KEEPER"), **IN)
+row = m.node("YouRow", "HBoxContainer", kf, theme_override_constants__separation=10, **IN)
 m.node("NameEdit", "LineEdit", row, unique=True, custom_minimum_size=v2(0, 44), size_flags_horizontal=3,
        placeholder_text=q("Your name"), max_length=16, **IN)
-m.node("ColorButton", "ColorPickerButton", row, unique=True, custom_minimum_size=v2(64, 44), edit_alpha=False,
-       tooltip_text=q("Pick any color"), **IN)
-m.node("Swatches", "HBoxContainer", f, unique=True, theme_override_constants__separation=8, **IN)
-m.node("HostButton", "Button", f, unique=True, theme_type_variation='&"PrimaryButton"',
-       custom_minimum_size=v2(0, 56), text=q("Host a Game"), **IN)
+m.node("ColorButton", "ColorPickerButton", row, unique=True, custom_minimum_size=v2(56, 44), edit_alpha=False,
+       tooltip_text=q("Pick any raincoat color"), **IN)
+m.node("Swatches", "GridContainer", kf, unique=True, columns=4, theme_override_constants__h_separation=8,
+       theme_override_constants__v_separation=8, **IN)
 m.node("Sep", "HSeparator", f, **IN)
-m.node("JoinLabel", "Label", f, theme_type_variation='&"HeaderSmall"', text=q("JOIN A FRIEND"), **IN)
-row = m.node("JoinRow", "HBoxContainer", f, theme_override_constants__separation=10, **IN)
-m.node("AddressEdit", "LineEdit", row, unique=True, custom_minimum_size=v2(0, 44), size_flags_horizontal=3,
-       placeholder_text=q("Host's IP address, e.g. 192.168.1.20"), **IN)
-m.node("PortEdit", "SpinBox", row, unique=True, custom_minimum_size=v2(120, 44), min_value=1024.0,
-       max_value=65535.0, value=7777.0, rounded=True, tooltip_text=q("Port (UDP)"), **IN)
-row = m.node("JoinButtons", "HBoxContainer", f, theme_override_constants__separation=10, **IN)
-m.node("JoinButton", "Button", row, unique=True, custom_minimum_size=v2(0, 46), size_flags_horizontal=3,
-       text=q("Join"), **IN)
-m.node("CancelButton", "Button", row, unique=True, theme_type_variation='&"DangerButton"',
-       custom_minimum_size=v2(130, 46), text=q("Cancel"), **IN)
+# Three big choices.
+choices = m.node("Choices", "HBoxContainer", f, theme_override_constants__separation=10, **IN)
+dark = (0.17, 0.1, 0.03)
+for name, title, sub_text, svg, primary_tile in (("SoloButton", "Play Solo", "Just you and the storm", "solo", False),
+                                                  ("HostButton", "Host a Game", "Friends join you", "host", True),
+                                                  ("JoinButton", "Join a Game", "Play on a friend's island", "join", False)):
+    b = m.node(name, "Button", choices, unique=True, theme_type_variation='&"%s"' % ("ChoicePrimary" if primary_tile else "ChoiceButton"),
+               custom_minimum_size=v2(0, 104), size_flags_horizontal=3, **IN)
+    tile = m.node("Tile", "VBoxContainer", b, alignment=1, mouse_filter=IGNORE, theme_override_constants__separation=2,
+                  layout_mode=1, anchors_preset=15, anchor_right=1.0, anchor_bottom=1.0, offset_left=6.0, offset_top=6.0,
+                  offset_right=-6.0, offset_bottom=-6.0, grow_horizontal=2, grow_vertical=2)
+    icon(m, "Icon", tile, svg, 30, size_flags_horizontal=4, modulate=col(dark if primary_tile else AMBER))
+    m.node("Title", "Label", tile, horizontal_alignment=1, mouse_filter=IGNORE, theme_override_fonts__font=m.ext_res("FontFile", LILITA),
+           theme_override_font_sizes__font_size=22, theme_override_colors__font_color=col(dark if primary_tile else TEXT), text=q(title), **IN)
+    m.node("Sub", "Label", tile, horizontal_alignment=1, autowrap_mode=3, mouse_filter=IGNORE, theme_type_variation='&"Caption"',
+           theme_override_font_sizes__font_size=13, theme_override_colors__font_color=col((*dark, 0.8) if primary_tile else DIM),
+           text=q(sub_text), **IN)
+# Advanced: the port, the router and the local network (in a small window, so the menu keeps its size).
+m.node("AdvancedButton", "Button", f, unique=True, theme_type_variation='&"FlatButton"', size_flags_horizontal=0,
+       theme_override_font_sizes__font_size=15, text=q("Advanced: port, router, local network"), **IN)
 m.node("StatusLabel", "Label", f, unique=True, horizontal_alignment=1, autowrap_mode=3,
        custom_minimum_size=v2(460, 0), **IN)
 
@@ -534,9 +579,9 @@ m.node("HelpButton", "Button", row, unique=True, theme_type_variation='&"FlatBut
 spacer(m, row)
 m.node("QuitButton", "Button", row, unique=True, theme_type_variation='&"FlatButton"', text=q("Quit"), **IN)
 
-m.node("Version", "Label", root, theme_type_variation='&"Caption"', theme_override_font_sizes__font_size=13,
-       text=q("Prototype  ·  made with Godot"), horizontal_alignment=2, mouse_filter=IGNORE,
-       **anchor(1, 1, -320, -34, -18, -12, 0, 0))
+m.node("Version", "Label", root, unique=True, theme_type_variation='&"Caption"', theme_override_font_sizes__font_size=13,
+       text=q("Version 0.0.0  ·  made with Godot"), horizontal_alignment=2, mouse_filter=IGNORE,
+       **anchor(1, 1, -420, -34, -18, -12, 0, 0))
 
 
 def window(name, title, width):
@@ -550,6 +595,48 @@ def window(name, title, width):
     return box_
 
 
+# Joining: type an address, or pick a game on the local network or one you joined before.
+b = window("JoinWindow", "Join a game", 660)
+row = m.node("AddressRow", "HBoxContainer", b, theme_override_constants__separation=10, **IN)
+m.node("AddressEdit", "LineEdit", row, unique=True, custom_minimum_size=v2(0, 48), size_flags_horizontal=3,
+       placeholder_text=q("Host's address, e.g. 192.168.1.20 or 203.0.113.5:7777"), **IN)
+m.node("JoinAddressButton", "Button", row, unique=True, theme_type_variation='&"PrimaryButton"', custom_minimum_size=v2(130, 48),
+       text=q("Join"), **IN)
+m.node("AddressHint", "Label", b, theme_type_variation='&"Caption"', autowrap_mode=3, custom_minimum_size=v2(600, 0),
+       text=q("The host finds the address in the game's pause menu, under Invite friends."), **IN)
+m.node("Sep", "HSeparator", b, **IN)
+for key, title, svg, height in (("Lan", "GAMES ON YOUR NETWORK", "wifi", 118), ("Recent", "RECENT", "recent", 96)):
+    row = m.node(key + "Title", "HBoxContainer", b, theme_override_constants__separation=8, **IN)
+    icon(m, "Icon", row, svg, 16, modulate=col(AMBER))
+    m.node("Title", "Label", row, theme_type_variation='&"HeaderSmall"', text=q(title), **IN)
+    spacer(m, row)
+    if key == "Lan":
+        m.node("LanSearching", "Label", row, unique=True, theme_type_variation='&"Caption"', text=q("looking..."), **IN)
+    sc = m.node(key + "Scroll", "ScrollContainer", b, custom_minimum_size=v2(0, height), horizontal_scroll_mode=0, **IN)
+    m.node(key + "List", "VBoxContainer", sc, unique=True, size_flags_horizontal=3, theme_override_constants__separation=6, **IN)
+m.node("JoinStatus", "Label", b, unique=True, horizontal_alignment=1, autowrap_mode=3, custom_minimum_size=v2(600, 0), **IN)
+m.node("CancelButton", "Button", b, unique=True, theme_type_variation='&"DangerButton"', custom_minimum_size=v2(0, 46),
+       text=q("Stop joining"), **IN)
+m.node("CloseButton", "Button", b, custom_minimum_size=v2(0, 46), text=q("Back"), **IN)
+
+b = window("AdvancedWindow", "Advanced", 600)
+row = m.node("PortRow", "HBoxContainer", b, theme_override_constants__separation=12, **IN)
+m.node("PortLabel", "Label", row, text=q("Port"), **IN)
+m.node("PortEdit", "SpinBox", row, unique=True, custom_minimum_size=v2(140, 44), min_value=1024.0,
+       max_value=65535.0, value=7777.0, rounded=True, tooltip_text=q("The UDP port for hosting (and the default for joining)"), **IN)
+m.node("PortHint", "Label", row, theme_type_variation='&"Caption"', size_flags_horizontal=3, autowrap_mode=3,
+       text=q("UDP. Everyone uses 7777 unless the host picks another one."), **IN)
+m.node("Sep", "HSeparator", b, **IN)
+m.node("UpnpCheck", "CheckButton", b, unique=True, button_pressed=True,
+       text=q("Open the port on my router automatically (UPnP)"), **IN)
+m.node("UpnpHint", "Label", b, theme_type_variation='&"Caption"', autowrap_mode=3, custom_minimum_size=v2(540, 0),
+       text=q("Lets friends join over the internet without changing router settings. Most home routers allow it."), **IN)
+m.node("LanCheck", "CheckButton", b, unique=True, button_pressed=True,
+       text=q("Show my game to players on the same Wi-Fi"), **IN)
+m.node("LanHint", "Label", b, theme_type_variation='&"Caption"', autowrap_mode=3, custom_minimum_size=v2(540, 0),
+       text=q("Your game appears by itself in their \"Games on your network\" list."), **IN)
+m.node("CloseButton", "Button", b, theme_type_variation='&"PrimaryButton"', custom_minimum_size=v2(0, 50), text=q("Done"), **IN)
+
 b = window("SettingsWindow", "Settings", 580)
 m.node("SettingsPanel", "VBoxContainer", b, script=SETTINGS_SCRIPT, custom_minimum_size=v2(0, 420), **IN)
 m.node("CloseButton", "Button", b, theme_type_variation='&"PrimaryButton"', custom_minimum_size=v2(0, 50), text=q("Done"), **IN)
@@ -558,12 +645,14 @@ s = m.node("Scroll", "ScrollContainer", b, custom_minimum_size=v2(0, 420), horiz
 m.node("CreditsText", "RichTextLabel", s, unique=True, bbcode_enabled=True, fit_content=True,
        size_flags_horizontal=3, theme_override_font_sizes__normal_font_size=16, theme_override_font_sizes__bold_font_size=16, **IN)
 m.node("CloseButton", "Button", b, theme_type_variation='&"PrimaryButton"', custom_minimum_size=v2(0, 50), text=q("Close"), **IN)
-b = window("HelpWindow", "Playing online", 620)
-m.node("Text", "Label", b, autowrap_mode=3, custom_minimum_size=v2(560, 0), text=q(
-    "Same Wi-Fi or LAN: the host clicks \"Host a Game\". Friends type the host's local IP address "
-    "(for example 192.168.1.20) and click Join.\n\n"
-    "Over the internet: use a free virtual LAN such as Tailscale or ZeroTier and join with the host's "
-    "address there. Or the host forwards UDP port 7777 on their router and friends use the host's public IP.\n\n"
+b = window("HelpWindow", "Playing online", 640)
+m.node("Text", "Label", b, autowrap_mode=3, custom_minimum_size=v2(580, 0), text=q(
+    "Same Wi-Fi or LAN: one player clicks \"Host a Game\". Everyone else clicks \"Join a Game\": the game "
+    "shows up by itself under \"Games on your network\".\n\n"
+    "Over the internet: the host's game asks the router to open UDP port 7777 by itself (UPnP). The host "
+    "finds the address in the pause menu under \"Invite friends\", with a Copy button. If the router can't "
+    "open the port, use a free virtual LAN such as Tailscale or ZeroTier and join with the host's address "
+    "there, or forward UDP port 7777 on the router by hand.\n\n"
     "Up to 8 keepers can play. Everyone needs the same version of the game."), **IN)
 m.node("CloseButton", "Button", b, theme_type_variation='&"PrimaryButton"', custom_minimum_size=v2(0, 50), text=q("Got it"), **IN)
 

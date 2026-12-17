@@ -182,11 +182,34 @@ func _synthesize(id: String) -> PackedFloat32Array:
 		"oof":
 			return _tone(0.22, func(t: float) -> float: return lerpf(240.0, 110.0, t / 0.22),
 				func(p: float) -> float: return 0.7 * sin(p * TAU) + 0.3 * _square(p), 0.01)
+		"scribble":
+			return _scribble()
 		"squeak":
 			return _tone(0.18, func(t: float) -> float: return 1400.0 + sin(t / 0.18 * PI) * 600.0,
 				func(p: float) -> float: return sin(p * TAU) * 0.8 + _saw(p) * 0.2, 0.01)
 	push_warning("Unknown sound: %s" % id)
 	return PackedFloat32Array([0.0])
+
+
+## A pen scratching a signature: short bursts of bright, filtered noise.
+func _scribble() -> PackedFloat32Array:
+	var n := int(0.55 * SYNTH_RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var low := 0.0
+	var band := 0.0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	for i in n:
+		var t := float(i) / SYNTH_RATE
+		var noise := rng.randf_range(-1.0, 1.0)
+		low += (noise - low) * 0.35  # cut the hiss a little
+		band = low - band * 0.6  # and the rumble
+		# Strokes: the pen goes back and forth about 9 times a second, softer at the turns.
+		var stroke := absf(sin(t * TAU * 4.5 + sin(t * 23.0) * 0.6))
+		var env := minf(t / 0.02, 1.0) * minf((0.55 - t) / 0.08, 1.0)
+		out[i] = band * stroke * env * 0.55
+	return out
 
 
 func _saw(p: float) -> float:

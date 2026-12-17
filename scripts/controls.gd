@@ -21,7 +21,7 @@ const ACTIONS := [
 	["shove", "Whack / shove"], ["yell", "Yell"], ["push_to_talk", "Push to talk"],
 	["toggle_view", "First / third person"], ["status", "Show crew, money and lamp (hold)"],
 	["rotate_left", "Turn held item left"],
-	["rotate_right", "Turn held item right"], ["chat", "Chat"], ["start_shift", "Start the night (host)"],
+	["rotate_right", "Turn held item right"], ["chat", "Chat"], ["start_shift", "Sign the logbook: ready / start the night"],
 	["buy_1", "Buy item 1"], ["buy_2", "Buy item 2"], ["buy_3", "Buy item 3"],
 ]
 

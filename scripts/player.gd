@@ -616,6 +616,8 @@ func interact() -> void:
 	_interact_cooldown = INTERACT_COOLDOWN
 	if station == "boat":
 		_boat.request_board.rpc_id(1)
+	elif station == "logbook":
+		_game.request_sign.rpc_id(1)
 	else:
 		_game.request_interact.rpc_id(1, station)
 
@@ -713,6 +715,10 @@ func send_voice(data: PackedByteArray) -> void:
 func _voice_packet(data: PackedByteArray) -> void:
 	if data.size() > Voice.PACKET_SAMPLES * 2:
 		return
+	# Talking shows in the crew list even when muted, or when a packet has to be skipped below.
+	_speaking_left = 0.3
+	if Voice.is_muted(peer_id):
+		return
 	if _voice_out == null:
 		_make_voice_player()
 	if not _voice_out.playing:
@@ -726,7 +732,6 @@ func _voice_packet(data: PackedByteArray) -> void:
 	for i in samples.size():
 		frames[i] = Vector2(samples[i], samples[i])
 	_voice_playback.push_buffer(frames)
-	_speaking_left = 0.3
 
 
 func _make_voice_player() -> void:
@@ -759,7 +764,8 @@ func _update_voice(delta: float) -> void:
 	var query := PhysicsRayQueryParameters3D.create(_voice_out.global_position, listener.global_position, 1)
 	var blocked := not get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 	_voice_out.attenuation_filter_cutoff_hz = 1200.0 if blocked else 20500.0
-	_voice_out.volume_db = -6.0 if blocked else 0.0
+	# Plus how loud this keeper is set in the crew list (pause menu).
+	_voice_out.volume_db = (-6.0 if blocked else 0.0) + linear_to_db(maxf(Voice.volume_of(peer_id), 0.001))
 
 
 ## True while this keeper talks (for the speaking icons).
@@ -770,6 +776,26 @@ func is_speaking() -> bool:
 
 
 # --- HUD hint ------------------------------------------------------------------------------------------
+
+## What signing the keeper's logbook would do right now.
+func _logbook_hint() -> String:
+	var phase: int = _game.phase
+	if not _game.signing_open():
+		return "The keeper's logbook. Tonight's page gets signed at dawn."
+	if multiplayer.is_server():
+		if phase == Game.Phase.FIRED or phase == Game.Phase.WON:
+			return "{interact} Sign the logbook: start a new season"
+		var what := "start the night" if phase == Game.Phase.LOBBY else "start night %d" % _game.night
+		var count := Network.ready_count()
+		if count.y == 0:
+			return "{interact} Sign the logbook: %s" % what
+		return "{interact} Sign the logbook: %s   (%d of %d keepers ready)" % [what, count.x, count.y]
+	if phase == Game.Phase.FIRED or phase == Game.Phase.WON:
+		return "The keeper's logbook. The host signs it to start a new season."
+	if Network.is_ready(peer_id):
+		return "{interact} Cross out your name (not ready after all)"
+	return "{interact} Sign the logbook: I'm ready for the night"
+
 
 ## The hint at the bottom of the screen. {action} tokens become the player's own keys (hud.gd).
 func _update_hint() -> void:
@@ -799,6 +825,8 @@ func _hint_text() -> String:
 			return _game.lamp_hint(held_prop) if _game != null else ""
 		"horn":
 			return "{interact} Sound the fog horn"
+		"logbook":
+			return _logbook_hint()
 		"clockwork":
 			if _game.hazards.clockwork_ok:
 				return "The clockwork turns the lens. Its weight sinks slowly down the well."

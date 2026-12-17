@@ -32,7 +32,7 @@ const CONTROLS := [
 	["{push_to_talk}", "Push to talk (voice chat)"], ["{toggle_view}", "First / third person view"],
 	["{status}", "Show crew, money and lamp (hold)"],
 	["{chat}", "Chat"], ["{buy_1} {buy_2} {buy_3}", "Buy in the dawn shop"],
-	["{start_shift}", "Start the night (host)"], ["{pause}", "This menu"],
+	["{start_shift}", "Sign the logbook: ready (host: start the night)"], ["{pause}", "This menu"],
 ]
 const SITE_NAMES := {"buoy": "SUPPLY BUOY", "wreck": "WRECK"}
 
@@ -90,6 +90,11 @@ var _lamp_until := 0.0
 @onready var crew_card: Control = %CrewCard
 @onready var crew_title: Control = %CrewTitle
 @onready var lamp_card: Control = %LampCard
+@onready var invite_card: Control = %InviteCard
+@onready var invite_lines: VBoxContainer = %InviteLines
+@onready var invite_hint: RichTextLabel = %InviteHint
+@onready var pause_crew: VBoxContainer = %PauseCrew
+@onready var pause_invite: VBoxContainer = %PauseInvite
 
 
 func _ready() -> void:
@@ -106,12 +111,16 @@ func _ready() -> void:
 	%LeaveButton.pressed.connect(func() -> void: Network.leave_game())
 	Network.chat_received.connect(add_chat)
 	Network.player_list_changed.connect(_refresh_crew)
+	Network.player_list_changed.connect(_refresh_pause_crew)
+	Network.invite_changed.connect(_refresh_invite)
 	Controls.changed.connect(_build_controls)
 	Controls.device_changed.connect(_build_controls)
+	Controls.changed.connect(_refresh_invite)
 	_game = get_parent() as Game
 	_build_wreck_icons()
 	_build_controls()
 	_refresh_crew()
+	_refresh_invite()
 
 
 ## True while the chat box or pause menu is open (so the keeper stands still).
@@ -163,16 +172,14 @@ func update_state(game: Game) -> void:
 		Game.Phase.LOBBY:
 			clock_label.text = "Dusk"
 			night_bar.value = 0.0
-			phase_text = "Press {start_shift} to start the season" if is_host else "Waiting for the host to start the night..."
+			phase_text = _sign_text("the night", is_host)
 		Game.Phase.NIGHT:
 			clock_label.text = _clock_text(game.night_time / Game.NIGHT_LENGTH)
 			night_bar.value = game.night_time / Game.NIGHT_LENGTH * 100.0
 		Game.Phase.DAWN:
 			clock_label.text = "6:00 AM"
 			night_bar.value = 100.0
-			var next := "the last night" if Season.is_boss_night(game.night) else "night %d" % game.night
-			phase_text = ("Press {start_shift} to start %s" % next) if is_host \
-				else "Waiting for the host to start the next night..."
+			phase_text = _sign_text("the last night" if Season.is_boss_night(game.night) else "night %d" % game.night, is_host)
 			_update_shop(game)
 		Game.Phase.FIRED:
 			clock_label.text = "Fired"
@@ -184,9 +191,26 @@ func update_state(game: Game) -> void:
 			phase_text = "Press {start_shift} to start a new season" if is_host \
 				else "Waiting for the host to start a new season..."
 	_set_rich(phase_label, phase_panel, phase_text)
+	invite_card.visible = is_host and not Network.solo and game.phase == Game.Phase.LOBBY and not _paused
 	if game.phase != _last_phase:
 		_last_phase = game.phase
 		night_bar.modulate = Color(1.0, 0.85, 0.55) if game.phase == Game.Phase.DAWN else Color.WHITE
+		_refresh_crew()  # (ready ticks only show between nights)
+
+
+## Between nights: what signing the logbook does for this player, and who is ready.
+func _sign_text(next: String, is_host: bool) -> String:
+	var count := Network.ready_count()
+	if is_host:
+		var text := "Sign the logbook in the cottage or press {start_shift} to start %s" % next
+		if count.y == 0:
+			return text
+		if count.x == count.y:
+			return "Everyone is ready!   " + text
+		return "%s   (%d of %d ready)" % [text, count.x, count.y]
+	if Network.is_ready(multiplayer.get_unique_id()):
+		return "You're ready. Waiting for the host to start %s...   (%d of %d ready)" % [next, count.x, count.y]
+	return "Sign the logbook in the cottage or press {start_shift} when you're ready for %s" % next
 
 
 ## Fills a lamp meter and returns how full it is (0 to 1).
@@ -380,6 +404,8 @@ func _refresh_crew() -> void:
 			host.theme_type_variation = &"Caption"
 			host.add_theme_font_size_override("font_size", 13)
 			row.add_child(host)
+		elif info.get("ready", false) and _game != null and _game.signing_open():
+			row.add_child(_icon("check", 14, Color(0.55, 1.0, 0.6), "Ready for the night"))
 		crew_list.add_child(row)
 		_crew_rows[id] = row
 	crew_count.text = "%d / %d" % [Network.players.size(), Network.MAX_PLAYERS]
@@ -436,7 +462,233 @@ func _set_paused(paused: bool) -> void:
 	pause_menu.visible = paused
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if paused else Input.MOUSE_MODE_CAPTURED
 	if paused:
+		_refresh_pause_crew()
+		_refresh_invite()
 		%ResumeButton.grab_focus()  # so a controller can use the menu
+
+
+# --- Pause menu: the crew (voice volume, mute, remove) and inviting friends ----------------------------
+
+func _refresh_pause_crew() -> void:
+	if not is_node_ready():
+		return
+	for child in pause_crew.get_children():
+		child.queue_free()
+	var me := multiplayer.get_unique_id()
+	var is_host := multiplayer.is_server()
+	for id: int in Network.players:
+		var info: Dictionary = Network.players[id]
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		var dot := Panel.new()
+		var style := StyleBoxFlat.new()
+		style.bg_color = info["color"]
+		style.set_corner_radius_all(7)
+		dot.add_theme_stylebox_override("panel", style)
+		dot.custom_minimum_size = Vector2(14, 14)
+		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(dot)
+		var label := Label.new()
+		label.text = info["name"]
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		label.clip_text = true
+		label.custom_minimum_size = Vector2(110, 0)
+		row.add_child(label)
+		var tags: PackedStringArray = []
+		if id == me:
+			tags.append("you")
+		if id == 1:
+			tags.append("host")
+		if not tags.is_empty():
+			var tag := Label.new()
+			tag.theme_type_variation = &"Caption"
+			tag.text = ", ".join(tags)
+			row.add_child(tag)
+		if info.get("ready", false) and _game != null and _game.signing_open():
+			row.add_child(_icon("check", 18, Color(0.55, 1.0, 0.6), "Ready for the night"))
+		if id != me:
+			_add_voice_controls(row, id)
+		if is_host and id != me:
+			row.add_child(_kick_button(id, info["name"]))
+		pause_crew.add_child(row)
+
+
+## Mute button and volume slider for one keeper's voice (only changes what you hear).
+func _add_voice_controls(row: HBoxContainer, id: int) -> void:
+	var mute := Button.new()
+	mute.theme_type_variation = &"FlatButton"
+	mute.toggle_mode = true
+	mute.button_pressed = Voice.is_muted(id)
+	mute.icon = preload("res://ui/icons/muted.svg") if mute.button_pressed else preload("res://ui/icons/speaker.svg")
+	mute.add_theme_constant_override("icon_max_width", 20)
+	mute.custom_minimum_size = Vector2(44, 34)
+	mute.tooltip_text = "Mute this keeper's voice (only for you)"
+	row.add_child(mute)
+	var slider := HSlider.new()
+	slider.min_value = 0.0
+	slider.max_value = 200.0
+	slider.step = 5.0
+	slider.value = Voice.volume_of(id) * 100.0
+	slider.custom_minimum_size = Vector2(110, 0)
+	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	slider.tooltip_text = "How loud you hear this keeper"
+	slider.editable = not mute.button_pressed
+	row.add_child(slider)
+	var percent := Label.new()
+	percent.theme_type_variation = &"Caption"
+	percent.custom_minimum_size = Vector2(44, 0)
+	percent.text = "%d%%" % roundi(slider.value)
+	row.add_child(percent)
+	slider.value_changed.connect(func(value: float) -> void:
+		Voice.set_volume(id, value / 100.0)
+		percent.text = "%d%%" % roundi(value))
+	mute.toggled.connect(func(on: bool) -> void:
+		Voice.set_muted(id, on)
+		mute.icon = preload("res://ui/icons/muted.svg") if on else preload("res://ui/icons/speaker.svg")
+		slider.editable = not on)
+
+
+## Host: removes a keeper. The first click asks "Sure?".
+func _kick_button(id: int, keeper_name: String) -> Button:
+	var kick := Button.new()
+	# Quiet until pressed once; then it turns red and asks.
+	kick.theme_type_variation = &"FlatButton"
+	kick.text = "Remove"
+	kick.icon = preload("res://ui/icons/kick.svg")
+	kick.add_theme_constant_override("icon_max_width", 16)
+	kick.custom_minimum_size = Vector2(118, 34)
+	kick.tooltip_text = "Remove %s from the game. They can't come back into this game." % keeper_name
+	kick.pressed.connect(func() -> void:
+		if kick.text == "Sure?":
+			Network.kick(id)
+			kick.disabled = true
+			kick.text = "Removed"
+			return
+		kick.text = "Sure?"
+		kick.theme_type_variation = &"DangerButton"
+		var button_ref: WeakRef = weakref(kick)  # (the list may be rebuilt before the timer ends)
+		get_tree().create_timer(3.0).timeout.connect(func() -> void:
+			var button := button_ref.get_ref() as Button
+			if button != null and button.text == "Sure?":
+				button.text = "Remove"
+				button.theme_type_variation = &"FlatButton"))
+	return kick
+
+
+## The addresses friends can join with: in the pause menu (with Copy buttons) and, in the
+## lobby, in a small card for the host.
+func _refresh_invite() -> void:
+	if not is_node_ready():
+		return
+	var info := Network.invite_info()
+	var lines: Array[Array] = []  # [what, address]
+	var note := ""
+	if Network.solo:
+		note = "This is a solo game. To play with friends, leave and choose \"Host\" in the main menu."
+	elif info["joined"]:
+		if not str(info["lan"]).is_empty():
+			lines.append(["Address", info["lan"]])
+			note = "Friends can join with the same address you used."
+		else:
+			note = "Ask the host for the address."
+	else:
+		if not str(info["lan"]).is_empty():
+			lines.append(["Same Wi-Fi / LAN", info["lan"]])
+		if not str(info["internet"]).is_empty():
+			lines.append(["Over the internet", info["internet"]])
+		if not str(info["vpn"]).is_empty():
+			lines.append(["Tailscale", info["vpn"]])
+		note = _router_note(info["router"])
+	# Pause menu.
+	for child in pause_invite.get_children():
+		child.queue_free()
+	for line: Array in lines:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		var what := Label.new()
+		what.theme_type_variation = &"Caption"
+		what.text = line[0]
+		what.custom_minimum_size = Vector2(150, 0)
+		row.add_child(what)
+		var address := Label.new()
+		address.text = line[1]
+		address.add_theme_font_size_override("font_size", 20)
+		address.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(address)
+		row.add_child(_copy_button(line[1]))
+		pause_invite.add_child(row)
+	if not note.is_empty():
+		var note_label := Label.new()
+		note_label.theme_type_variation = &"Caption"
+		note_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		note_label.custom_minimum_size = Vector2(420, 0)
+		note_label.text = note
+		pause_invite.add_child(note_label)
+	# The lobby card (host only).
+	for child in invite_lines.get_children():
+		child.queue_free()
+	for line: Array in lines:
+		var label := Label.new()
+		label.theme_type_variation = &"HudLabel"
+		label.add_theme_font_size_override("font_size", 14)
+		label.text = "%s:  %s" % [str(line[0]).replace(" / LAN", ""), line[1]]
+		invite_lines.add_child(label)
+	var status := ""
+	match info["router"]:
+		PortOpener.State.WORKING:
+			status = "Internet: asking your router..."
+		PortOpener.State.FAILED, PortOpener.State.SHARED:
+			status = "Internet: port not open"
+	if not status.is_empty():
+		var label := Label.new()
+		label.theme_type_variation = &"Caption"
+		label.add_theme_font_size_override("font_size", 13)
+		label.text = status
+		invite_lines.add_child(label)
+	invite_hint.text = key_caps(Controls.expand("{pause} copy & more"))
+
+
+func _router_note(state: int) -> String:
+	var port_text := "UDP port %d" % Network.port
+	match state:
+		PortOpener.State.WORKING:
+			return "Asking your router to open %s, so friends can join over the internet too..." % port_text
+		PortOpener.State.OPEN:
+			return "Your router opened %s automatically: friends over the internet can join with the address above." % port_text
+		PortOpener.State.FAILED:
+			return "Your router didn't open %s automatically (UPnP is off or not supported). Over the internet, use Tailscale or ZeroTier, or forward the port by hand (\"How to play online\" in the main menu)." % port_text
+		PortOpener.State.SHARED:
+			return "Your internet connection shares its address with others (CGNAT or a second router), so friends can't reach you directly over the internet. Use Tailscale or ZeroTier instead (\"How to play online\" in the main menu)."
+	return "Opening the port automatically is off (main menu, Advanced). Over the internet, forward %s by hand or use Tailscale or ZeroTier." % port_text
+
+
+func _copy_button(text: String) -> Button:
+	var copy := Button.new()
+	copy.text = "Copy"
+	copy.icon = preload("res://ui/icons/copy.svg")
+	copy.expand_icon = true
+	copy.custom_minimum_size = Vector2(104, 36)
+	copy.pressed.connect(func() -> void:
+		DisplayServer.clipboard_set(text)
+		copy.text = "Copied!"
+		var button_ref: WeakRef = weakref(copy)  # (the panel may be rebuilt before the timer ends)
+		get_tree().create_timer(1.5).timeout.connect(func() -> void:
+			var button := button_ref.get_ref() as Button
+			if button != null:
+				button.text = "Copy"))
+	return copy
+
+
+func _icon(svg: String, size: int, color: Color, tooltip := "") -> TextureRect:
+	var icon := TextureRect.new()
+	icon.texture = load("res://ui/icons/%s.svg" % svg)
+	icon.custom_minimum_size = Vector2(size, size)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	icon.modulate = color
+	icon.tooltip_text = tooltip
+	return icon
 
 
 # --- The giant crab, places at sea, who is talking -----------------------------------------------

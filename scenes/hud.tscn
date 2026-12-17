@@ -1,13 +1,14 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scripts/hud.gd" id="1_hud"]
 [ext_resource type="Script" path="res://scripts/settings_panel.gd" id="2_settings_panel"]
 [ext_resource type="Texture2D" path="res://ui/icons/crosshair.svg" id="3_crosshair"]
 [ext_resource type="Texture2D" path="res://ui/icons/moon.svg" id="4_moon"]
 [ext_resource type="Texture2D" path="res://ui/icons/coin.svg" id="5_coin"]
-[ext_resource type="Texture2D" path="res://ui/icons/keeper.svg" id="6_keeper"]
-[ext_resource type="Texture2D" path="res://ui/icons/oil.svg" id="7_oil"]
-[ext_resource type="Texture2D" path="res://ui/icons/glass.svg" id="8_glass"]
+[ext_resource type="Texture2D" path="res://ui/icons/host.svg" id="6_host"]
+[ext_resource type="Texture2D" path="res://ui/icons/keeper.svg" id="7_keeper"]
+[ext_resource type="Texture2D" path="res://ui/icons/oil.svg" id="8_oil"]
+[ext_resource type="Texture2D" path="res://ui/icons/glass.svg" id="9_glass"]
 
 [sub_resource type="StyleBoxFlat" id="styleboxflat_1"]
 bg_color = Color(0.55, 0.65, 0.95, 1)
@@ -197,6 +198,63 @@ unique_name_in_owner = true
 theme_override_constants/separation = 2
 layout_mode = 2
 
+[node name="InviteCard" type="PanelContainer" parent="Root"]
+unique_name_in_owner = true
+theme_type_variation = &"HudPanelSmall"
+visible = false
+custom_minimum_size = Vector2(196, 0)
+mouse_filter = 2
+layout_mode = 1
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 16
+offset_top = 112
+offset_right = 212
+offset_bottom = 112
+
+[node name="VBox" type="VBoxContainer" parent="Root/InviteCard"]
+theme_override_constants/separation = 3
+layout_mode = 2
+
+[node name="TitleRow" type="HBoxContainer" parent="Root/InviteCard/VBox"]
+theme_override_constants/separation = 7
+layout_mode = 2
+
+[node name="Icon" type="TextureRect" parent="Root/InviteCard/VBox/TitleRow"]
+texture = ExtResource("6_host")
+custom_minimum_size = Vector2(15, 15)
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+size_flags_vertical = 4
+layout_mode = 2
+modulate = Color(1, 0.8, 0.42, 1)
+
+[node name="Title" type="Label" parent="Root/InviteCard/VBox/TitleRow"]
+theme_type_variation = &"HeaderSmall"
+theme_override_font_sizes/font_size = 13
+text = "INVITE FRIENDS"
+layout_mode = 2
+
+[node name="InviteLines" type="VBoxContainer" parent="Root/InviteCard/VBox"]
+unique_name_in_owner = true
+theme_override_constants/separation = 1
+layout_mode = 2
+
+[node name="InviteHint" type="RichTextLabel" parent="Root/InviteCard/VBox"]
+unique_name_in_owner = true
+bbcode_enabled = true
+fit_content = true
+autowrap_mode = 0
+scroll_active = false
+mouse_filter = 2
+theme_override_font_sizes/normal_font_size = 13
+theme_override_font_sizes/bold_font_size = 13
+text = "[Esc] copy the address"
+layout_mode = 2
+
 [node name="CrewCard" type="PanelContainer" parent="Root"]
 unique_name_in_owner = true
 theme_type_variation = &"HudPanelSmall"
@@ -223,7 +281,7 @@ theme_override_constants/separation = 7
 layout_mode = 2
 
 [node name="Keeper" type="TextureRect" parent="Root/CrewCard/VBox/CrewTitle"]
-texture = ExtResource("6_keeper")
+texture = ExtResource("7_keeper")
 custom_minimum_size = Vector2(15, 15)
 expand_mode = 1
 stretch_mode = 5
@@ -281,7 +339,7 @@ theme_override_constants/separation = 6
 layout_mode = 2
 
 [node name="Icon" type="TextureRect" parent="Root/LampCard/VBox/FuelRow"]
-texture = ExtResource("7_oil")
+texture = ExtResource("8_oil")
 custom_minimum_size = Vector2(15, 15)
 expand_mode = 1
 stretch_mode = 5
@@ -322,7 +380,7 @@ theme_override_constants/separation = 6
 layout_mode = 2
 
 [node name="Icon" type="TextureRect" parent="Root/LampCard/VBox/GlassRow"]
-texture = ExtResource("8_glass")
+texture = ExtResource("9_glass")
 custom_minimum_size = Vector2(15, 15)
 expand_mode = 1
 stretch_mode = 5
@@ -869,22 +927,46 @@ layout_mode = 2
 theme_override_constants/separation = 28
 layout_mode = 2
 
-[node name="Controls" type="VBoxContainer" parent="Root/PauseMenu/Center/Panel/VBox/Columns"]
+[node name="Tabs" type="TabContainer" parent="Root/PauseMenu/Center/Panel/VBox/Columns"]
+unique_name_in_owner = true
 size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 440)
+layout_mode = 2
+
+[node name="Crew" type="VBoxContainer" parent="Root/PauseMenu/Center/Panel/VBox/Columns/Tabs"]
 theme_override_constants/separation = 10
 layout_mode = 2
 
-[node name="Title" type="Label" parent="Root/PauseMenu/Center/Panel/VBox/Columns/Controls"]
-theme_type_variation = &"HeaderSmall"
-text = "CONTROLS"
-layout_mode = 2
-
-[node name="Scroll" type="ScrollContainer" parent="Root/PauseMenu/Center/Panel/VBox/Columns/Controls"]
-custom_minimum_size = Vector2(0, 400)
+[node name="Scroll" type="ScrollContainer" parent="Root/PauseMenu/Center/Panel/VBox/Columns/Tabs/Crew"]
+custom_minimum_size = Vector2(0, 210)
+size_flags_vertical = 3
 horizontal_scroll_mode = 0
 layout_mode = 2
 
-[node name="ControlsGrid" type="GridContainer" parent="Root/PauseMenu/Center/Panel/VBox/Columns/Controls/Scroll"]
+[node name="PauseCrew" type="VBoxContainer" parent="Root/PauseMenu/Center/Panel/VBox/Columns/Tabs/Crew/Scroll"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+layout_mode = 2
+
+[node name="Sep" type="HSeparator" parent="Root/PauseMenu/Center/Panel/VBox/Columns/Tabs/Crew"]
+layout_mode = 2
+
+[node name="InviteTitle" type="Label" parent="Root/PauseMenu/Center/Panel/VBox/Columns/Tabs/Crew"]
+theme_type_variation = &"HeaderSmall"
+text = "INVITE FRIENDS"
+layout_mode = 2
+
+[node name="PauseInvite" type="VBoxContainer" parent="Root/PauseMenu/Center/Panel/VBox/Columns/Tabs/Crew"]
+unique_name_in_owner = true
+theme_override_constants/separation = 6
+layout_mode = 2
+
+[node name="How to play" type="ScrollContainer" parent="Root/PauseMenu/Center/Panel/VBox/Columns/Tabs"]
+horizontal_scroll_mode = 0
+layout_mode = 2
+
+[node name="ControlsGrid" type="GridContainer" parent="Root/PauseMenu/Center/Panel/VBox/Columns/Tabs/How to play"]
 unique_name_in_owner = true
 columns = 2
 theme_override_constants/h_separation = 12

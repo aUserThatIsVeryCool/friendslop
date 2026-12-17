@@ -22,6 +22,11 @@ var transmitting := false
 ## Set by the settings panel while it is open, so you can test your microphone in the menu.
 var monitoring := false
 
+# How loud each other keeper's voice plays for us (pause menu, crew list). Only on this computer,
+# by peer id, forgotten when we leave the game.
+var _volume: Dictionary = {}  # peer id -> 0..2 (1 = normal)
+var _muted: Dictionary = {}   # peer id -> true
+
 var _mic: AudioStreamPlayer
 var _capture: AudioEffectCapture
 var _step := 3.0  # input samples per 16 kHz sample
@@ -45,6 +50,29 @@ func _ready() -> void:
 			if AudioServer.get_bus_effect(bus, i) is AudioEffectCapture:
 				_capture = AudioServer.get_bus_effect(bus, i)
 	_step = AudioServer.get_mix_rate() / RATE
+	Network.disconnected.connect(func(_reason: String) -> void:
+		_volume.clear()
+		_muted.clear())
+
+
+func is_muted(peer_id: int) -> bool:
+	return _muted.has(peer_id)
+
+
+func set_muted(peer_id: int, muted: bool) -> void:
+	if muted:
+		_muted[peer_id] = true
+	else:
+		_muted.erase(peer_id)
+
+
+## 0..2, 1 is normal.
+func volume_of(peer_id: int) -> float:
+	return _volume.get(peer_id, 1.0)
+
+
+func set_volume(peer_id: int, volume: float) -> void:
+	_volume[peer_id] = clampf(volume, 0.0, 2.0)
 
 
 func _process(_delta: float) -> void:
