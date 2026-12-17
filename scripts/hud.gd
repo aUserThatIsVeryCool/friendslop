@@ -27,7 +27,7 @@ const KEY_TEXT := "#21160a"
 const CONTROLS := [
 	["{move}", "Move"], ["{look}", "Look around"], ["{sprint}", "Sprint"], ["{jump}", "Jump / get out of the boat"],
 	["{grab}", "Grab (hold)  ·  heavy things need friends"], ["{throw}", "Throw"],
-	["{interact}", "Use: lamp, fog horn, generator (hold), boat, bucket"],
+	["{interact}", "Use: lamp, fog horn, clockwork (hold), boat, bucket"],
 	["{shove}", "Whack a creature / shove a keeper"], ["{yell}", "Yell (scares seagulls)"],
 	["{push_to_talk}", "Push to talk (voice chat)"], ["{toggle_view}", "First / third person view"],
 	["{status}", "Show crew, money and lamp (hold)"],

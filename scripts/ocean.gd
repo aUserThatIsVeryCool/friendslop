@@ -33,10 +33,9 @@ static func height(x: float, z: float) -> float:
 	return w * amplitude()
 
 
-## Height of the water at a point, including the flooded ground floor of the tower.
+## Height of the water at a point, including the flooded ground floor of the tower and the houses.
 static func surface(pos: Vector3) -> float:
 	var sea := height(pos.x, pos.z)
-	if flood > 0.0 and pos.y > Layout.GROUND_Y - 1.0 and pos.y < Layout.GROUND_Y + 3.0 \
-			and Layout.flat_distance(pos) < Layout.inner_radius(Layout.GROUND_Y):
+	if flood > 0.0 and Layout.floods(pos):
 		return maxf(sea, Layout.GROUND_Y + flood)
 	return sea

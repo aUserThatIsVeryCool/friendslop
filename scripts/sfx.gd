@@ -25,7 +25,7 @@ const FILES := {
 	"gull_long": "sfx/gull_long.ogg",
 	"douse": "sfx/douse.ogg",
 	"fill": "sfx/fill.ogg",
-	"generator_fail": "sfx/generator_fail.ogg",
+	"clockwork_jam": "sfx/clockwork_jam.ogg",
 	"explosion": "sfx/explosion.ogg",
 	"boss_roar": "sfx/boss_roar.ogg",
 	"boss_slam": "sfx/boss_slam.ogg",
@@ -52,7 +52,7 @@ const FILES := {
 	"rain_loop": "ambience/rain_loop.ogg",
 	"sea_loop": "ambience/sea_loop.ogg",
 	"fire_loop": "ambience/fire_loop.ogg",
-	"generator_loop": "ambience/generator_loop.ogg",
+	"clockwork_loop": "ambience/clockwork_loop.ogg",
 	"alarm_loop": "ambience/alarm_loop.ogg",
 }
 ## Sounds with several takes, picked at random each time: name -> number of files (name_1.ogg ...).

@@ -46,7 +46,6 @@ Kevin MacLeod's music is CC BY 4.0: it may be used in commercial games as long a
 | [Ocean Buoy](https://polyhaven.com/a/ocean_buoy) | buoys | Mateusz Sadek | [CC0 1.0 (public domain)](https://creativecommons.org/publicdomain/zero/1.0/) |
 | [Wooden Bucket 01](https://polyhaven.com/a/wooden_bucket_01) | buckets | James Ray Cock | [CC0 1.0 (public domain)](https://creativecommons.org/publicdomain/zero/1.0/) |
 | [Rock 07, Rock 09](https://polyhaven.com/a/rock_07) | boulders | Jenelle van Heerden | [CC0 1.0 (public domain)](https://creativecommons.org/publicdomain/zero/1.0/) |
-| [Portable Generator](https://polyhaven.com/a/portable_generator) | the generator | James Ray Cock | [CC0 1.0 (public domain)](https://creativecommons.org/publicdomain/zero/1.0/) |
 | [Lambis Shell](https://polyhaven.com/a/lambis_shell) | hermit crab shell | Kuutti Siitonen | [CC0 1.0 (public domain)](https://creativecommons.org/publicdomain/zero/1.0/) |
 | [Wooden Bucket 02](https://polyhaven.com/a/wooden_bucket_02) | water buckets | James Ray Cock | [CC0 1.0 (public domain)](https://creativecommons.org/publicdomain/zero/1.0/) |
 | [Lateral Sea Marker](https://polyhaven.com/a/lateral_sea_marker) | supply buoys | James Ray Cock, Kuutti Siitonen | [CC0 1.0 (public domain)](https://creativecommons.org/publicdomain/zero/1.0/) |
@@ -58,28 +57,30 @@ Kevin MacLeod's music is CC BY 4.0: it may be used in commercial games as long a
 |---|---|---|---|
 | [Low Tide Rocks](https://polyhaven.com/a/low_tide_rocks) | island rock | Dimitrios Savva | [CC0 1.0 (public domain)](https://creativecommons.org/publicdomain/zero/1.0/) |
 | [Aerial Grass Rock](https://polyhaven.com/a/aerial_grass_rock) | island grass | Rob Tuytel | [CC0 1.0 (public domain)](https://creativecommons.org/publicdomain/zero/1.0/) |
-| [Painted Plaster Wall](https://polyhaven.com/a/painted_plaster_wall) | tower paint | Amal Kumar | [CC0 1.0 (public domain)](https://creativecommons.org/publicdomain/zero/1.0/) |
+| [Painted Plaster Wall](https://polyhaven.com/a/painted_plaster_wall) | tower paint, cottage walls | Amal Kumar | [CC0 1.0 (public domain)](https://creativecommons.org/publicdomain/zero/1.0/) |
 | [Plastered Stone Wall](https://polyhaven.com/a/plastered_stone_wall) | tower inside | Rob Tuytel | [CC0 1.0 (public domain)](https://creativecommons.org/publicdomain/zero/1.0/) |
 | [Old Wood Floor](https://polyhaven.com/a/old_wood_floor) | floors | Guillaume Monsergent | [CC0 1.0 (public domain)](https://creativecommons.org/publicdomain/zero/1.0/) |
 | [Old Planks 02](https://polyhaven.com/a/old_planks_02) | jetty, doors | Rob Tuytel | [CC0 1.0 (public domain)](https://creativecommons.org/publicdomain/zero/1.0/) |
 | [Metal Grate Rusty](https://polyhaven.com/a/metal_grate_rusty) | gallery deck | Rob Tuytel, Dimitrios Savva | [CC0 1.0 (public domain)](https://creativecommons.org/publicdomain/zero/1.0/) |
-| [Green Metal Rust](https://polyhaven.com/a/green_metal_rust) | railing, roof | Rob Tuytel | [CC0 1.0 (public domain)](https://creativecommons.org/publicdomain/zero/1.0/) |
+| [Green Metal Rust](https://polyhaven.com/a/green_metal_rust) | iron stairs, railing | Rob Tuytel | [CC0 1.0 (public domain)](https://creativecommons.org/publicdomain/zero/1.0/) |
+| [Clay Roof Tiles 02](https://polyhaven.com/a/clay_roof_tiles_02) | cottage and fog house roofs | Amal Kumar | [CC0 1.0 (public domain)](https://creativecommons.org/publicdomain/zero/1.0/) |
+| [Monastery Stone Floor](https://polyhaven.com/a/monastery_stone_floor) | granite base, stone floors | Amal Kumar | [CC0 1.0 (public domain)](https://creativecommons.org/publicdomain/zero/1.0/) |
 
 ## Sound effects
 
 | Asset | Used for | Author | License |
 |---|---|---|---|
 | [Foghorn *4 BLASTS*](https://freesound.org/s/543897/) | fog horn | SoundsExciting (Freesound) | [CC0 1.0 (public domain)](https://creativecommons.org/publicdomain/zero/1.0/) |
-| [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx) | ship bell, hammer, pop, explosion, boss slam | rubberduck | [CC0 1.0 (public domain)](https://creativecommons.org/publicdomain/zero/1.0/) |
-| [100 CC0 SFX #2](https://opengameart.org/content/100-cc0-sfx-2) | thunder, wooden and wet footsteps | rubberduck | [CC0 1.0 (public domain)](https://creativecommons.org/publicdomain/zero/1.0/) |
+| [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx) | ship bell, hammer, pop, explosion, boss slam, clockwork jam | rubberduck | [CC0 1.0 (public domain)](https://creativecommons.org/publicdomain/zero/1.0/) |
+| [100 CC0 SFX #2](https://opengameart.org/content/100-cc0-sfx-2) | thunder, wooden and wet footsteps, clockwork whirr | rubberduck | [CC0 1.0 (public domain)](https://creativecommons.org/publicdomain/zero/1.0/) |
 | [80 CC0 creature SFX](https://opengameart.org/content/80-cc0-creature-sfx) | crab screech, boss roar, eel hiss | rubberduck | [CC0 1.0 (public domain)](https://creativecommons.org/publicdomain/zero/1.0/) |
 | [40 CC0 water / splash / slime SFX](https://opengameart.org/content/40-cc0-water-splash-slime-sfx) | splash, glug | rubberduck | [CC0 1.0 (public domain)](https://creativecommons.org/publicdomain/zero/1.0/) |
 | [75 CC0 breaking / falling / hit SFX](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | thud | rubberduck | [CC0 1.0 (public domain)](https://creativecommons.org/publicdomain/zero/1.0/) |
 | [30 CC0 SFX loops](https://opengameart.org/content/30-cc0-sfx-loops) | wave alarm | rubberduck | [CC0 1.0 (public domain)](https://creativecommons.org/publicdomain/zero/1.0/) |
 | [Glass Break](https://opengameart.org/content/glass-break) | lamp glass crash | TinyWorlds | [CC0 1.0 (public domain)](https://creativecommons.org/publicdomain/zero/1.0/) |
 | [Battle at Sea](https://opengameart.org/content/battle-at-sea) | shipwreck | Thimras | [CC0 1.0 (public domain)](https://creativecommons.org/publicdomain/zero/1.0/) |
-| [50 RPG sound effects](https://opengameart.org/content/50-rpg-sound-effects) | coins, footsteps on rock | Kenney | [CC0 1.0 (public domain)](https://creativecommons.org/publicdomain/zero/1.0/) |
-| [Interface Sounds](https://opengameart.org/content/interface-sounds) | menu clicks | Kenney | [CC0 1.0 (public domain)](https://creativecommons.org/publicdomain/zero/1.0/) |
+| [50 RPG sound effects](https://opengameart.org/content/50-rpg-sound-effects) | coins, footsteps on rock, latch | Kenney | [CC0 1.0 (public domain)](https://creativecommons.org/publicdomain/zero/1.0/) |
+| [Interface Sounds](https://opengameart.org/content/interface-sounds) | menu clicks, clockwork ticks | Kenney | [CC0 1.0 (public domain)](https://creativecommons.org/publicdomain/zero/1.0/) |
 | [Beach Ocean Waves (from Freesound: jasinski)](https://opengameart.org/content/beach-ocean-waves) | sea | qubodup | [CC0 1.0 (public domain)](https://creativecommons.org/publicdomain/zero/1.0/) |
 | [Water Waves (from Freesound: transitking)](https://opengameart.org/content/water-waves) | sea | qubodup | [CC0 1.0 (public domain)](https://creativecommons.org/publicdomain/zero/1.0/) |
 | [Wind Whoosh Loop](https://opengameart.org/content/wind-whoosh-loop) | wind, gusts | SketchMan3 | [CC0 1.0 (public domain)](https://creativecommons.org/publicdomain/zero/1.0/) |

@@ -94,7 +94,7 @@ func _think(delta: float) -> void:
 	var pos := global_position
 	match state:
 		State.ARRIVE:
-			var goal := Vector3(0, Layout.TOWER_TOP_Y + 6.5, 0)
+			var goal := Vector3(0, Layout.TOWER_TOP_Y + 10.0, 0)  # (above the lightning rod)
 			_fly_toward(goal, FLY_SPEED, delta)
 			if Layout.flat_distance(global_position) < 26.0:
 				state = State.HUNT

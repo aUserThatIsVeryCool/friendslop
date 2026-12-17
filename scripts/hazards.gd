@@ -1,21 +1,22 @@
 class_name Hazards
 extends Node3D
 ## Things that go wrong at the lighthouse:
-##  - The GENERATOR breaks down: the lens stops turning, so the beams point one way only.
-##    Hold [E] at the generator on the ground floor to fix it (faster with two keepers).
-##  - LIGHTNING starts FIRES on the gallery, in the keepers' room, the watch room or on the jetty. Fires grow,
+##  - The CLOCKWORK jams: the lens stops turning, so the beams point one way only.
+##    Hold [E] at the clockwork in the watch room to free it and wind it up (faster with two keepers).
+##  - LIGHTNING starts FIRES on the gallery, in the watch room, in the keeper's cottage or on the jetty. Fires grow,
 ##    spread, burn salvage, blow up oil cans and burn keepers who walk into them. Fill a bucket
 ##    (dip it in the sea or use the rain barrel by the door) and press [E] near the fire.
 ##    Rain slowly puts out fires outside.
 ##  - A ROGUE WAVE: an alarm rings, a wall of water rolls in, knocks over everyone outside and
-##    floods the ground floor for a while (things float, the generator drowns, fires go out).
+##    floods the tower's ground floor and the houses for a while (things float, fires go out),
+##    and the blow shakes the clockwork loose.
 ##
 ## The host decides everything; the state is sent to everyone with the game state (game.gd),
 ## and every computer draws the fires, the flood and the wave from it.
 
 const MAX_FIRES := 8
 const FIRE_GROWTH := 0.035
-const GENERATOR_REPAIR_TIME := 7.0  # seconds for one keeper
+const CLOCKWORK_REPAIR_TIME := 7.0  # seconds for one keeper
 const WAVE_WARNING := 8.0
 const WAVE_SPEED := 7.0
 const FLOOD_DEPTH := 0.85
@@ -23,8 +24,8 @@ const FLOOD_TIME := 20.0
 const KEEPER_BURN_COOLDOWN := 1.2
 
 # Shared state (the host's copy is the real one).
-var generator_ok := true
-var generator_fix := 0.0
+var clockwork_ok := true
+var clockwork_fix := 0.0
 ## Each fire: Vector4(x, y, z, size 0..1).
 var fires: Array[Vector4] = []
 var flood := 0.0
@@ -41,13 +42,11 @@ var _spread_timer := 0.0
 
 # Looks.
 var _fire_nodes: Array[Node3D] = []
-var _flood_mesh: MeshInstance3D
+var _flood_mesh: Node3D
 var _wave_mesh: MeshInstance3D
 var _wave_break := 0.0
 var _alarm: AudioStreamPlayer
-var _generator_hum: AudioStreamPlayer3D
-var _generator_smoke: CPUParticles3D
-var _generator_sparks: CPUParticles3D
+var _clockwork_tick: AudioStreamPlayer3D
 var _was_waving := false
 
 static var _fire_material: StandardMaterial3D
@@ -64,32 +63,25 @@ func _ready() -> void:
 	_alarm.volume_db = -9.0
 	_alarm.bus = Sfx.BUS
 	add_child(_alarm)
-	_generator_hum = AudioStreamPlayer3D.new()
-	_generator_hum.stream = Sfx.get_loop("generator_loop")
-	_generator_hum.volume_db = -14.0
-	_generator_hum.max_distance = 14.0
-	_generator_hum.bus = Sfx.BUS
-	add_child(_generator_hum)
-	_generator_hum.global_position = Layout.GENERATOR_POS + Vector3.UP * 0.4
-	_generator_smoke = _smoke_particles(14, 2.2)
-	_generator_smoke.emission_sphere_radius = 0.2
-	add_child(_generator_smoke)
-	_generator_smoke.global_position = Layout.GENERATOR_POS + Vector3.UP * 0.7
-	_generator_sparks = _spark_particles()
-	add_child(_generator_sparks)
-	_generator_sparks.global_position = Layout.GENERATOR_POS + Vector3.UP * 0.5
+	_clockwork_tick = AudioStreamPlayer3D.new()
+	_clockwork_tick.stream = Sfx.get_loop("clockwork_loop")
+	_clockwork_tick.volume_db = -10.0
+	_clockwork_tick.max_distance = 12.0
+	_clockwork_tick.bus = Sfx.BUS
+	add_child(_clockwork_tick)
+	_clockwork_tick.global_position = Layout.CLOCKWORK_POS + Vector3.UP * 0.7
 
 
 # --- State sharing -------------------------------------------------------------------------------
 
 func get_state() -> Dictionary:
-	return {"gen_ok": generator_ok, "gen_fix": generator_fix, "fires": fires.duplicate(),
+	return {"cw_ok": clockwork_ok, "cw_fix": clockwork_fix, "fires": fires.duplicate(),
 		"flood": flood, "wave": wave_left, "wave_angle": wave_angle}
 
 
 func set_state(state: Dictionary) -> void:
-	generator_ok = state["gen_ok"]
-	generator_fix = state["gen_fix"]
+	clockwork_ok = state["cw_ok"]
+	clockwork_fix = state["cw_fix"]
 	fires.assign(state["fires"])
 	flood = state["flood"]
 	wave_left = state["wave"]
@@ -98,28 +90,28 @@ func set_state(state: Dictionary) -> void:
 
 ## Host: a new season (or the end of a night): everything back to normal.
 func reset() -> void:
-	generator_ok = true
-	generator_fix = 0.0
+	clockwork_ok = true
+	clockwork_fix = 0.0
 	fires.clear()
 	wave_left = -1.0
 	_flood_hold = 0.0
 	_heat.clear()
 
 
-# --- Host: the generator ----------------------------------------------------------------------------
+# --- Host: the clockwork ----------------------------------------------------------------------------
 
-func fail_generator(title: String) -> void:
-	if not generator_ok:
+func jam_clockwork(title: String) -> void:
+	if not clockwork_ok:
 		return
-	generator_ok = false
-	generator_fix = 0.0
-	game._announce.rpc(title, "The lens stopped turning! Hold {interact} at the generator on the ground floor.", "lamp_out")
-	game._play_at.rpc(Layout.GENERATOR_POS, "generator_fail", 6.0)
+	clockwork_ok = false
+	clockwork_fix = 0.0
+	game._announce.rpc(title, "The lens stopped turning! Hold {interact} at the clockwork in the watch room, at the top of the stairs.", "lamp_out")
+	game._play_at.rpc(Layout.CLOCKWORK_POS, "clockwork_jam", 6.0)
 
 
-## A keeper holding [E] at the generator (sent a few times a second).
+## A keeper holding [E] at the jammed clockwork (sent a few times a second).
 func repair(peer_id: int) -> void:
-	if not generator_ok:
+	if not clockwork_ok:
 		_repairers[peer_id] = Time.get_ticks_msec() / 1000.0
 
 
@@ -132,19 +124,17 @@ func repairers() -> int:
 	return count
 
 
-func _run_generator(delta: float) -> void:
-	if generator_ok:
+func _run_clockwork(delta: float) -> void:
+	if clockwork_ok:
 		_repairers.clear()
 		return
-	if flood > 0.4:
-		return  # can't fix it under water
-	var speed: float = 1.0 + 0.75 * game.level("sturdy_generator")
-	generator_fix += repairers() * speed * delta / GENERATOR_REPAIR_TIME
-	if generator_fix >= 1.0:
-		generator_ok = true
-		generator_fix = 0.0
-		Network.system_message("The generator is running again. The lens turns!")
-		game._play_at.rpc(Layout.GENERATOR_POS, "hammer", 0.0)
+	var speed: float = 1.0 + 0.75 * game.level("toolbox")
+	clockwork_fix += repairers() * speed * delta / CLOCKWORK_REPAIR_TIME
+	if clockwork_fix >= 1.0:
+		clockwork_ok = true
+		clockwork_fix = 0.0
+		Network.system_message("The clockwork is wound up and running again. The lens turns!")
+		game._play_at.rpc(Layout.CLOCKWORK_POS, "hammer", 0.0)
 
 
 # --- Host: fires -------------------------------------------------------------------------------------
@@ -208,7 +198,7 @@ func _run_fires(delta: float) -> void:
 		if not Layout.is_sheltered(pos + Vector3.UP * 0.3):
 			growth -= game.storm * 0.05  # rain
 		fire.w = clampf(fire.w + growth * delta, 0.0, 1.0)
-		var flooded := flood > 0.2 and pos.y < Layout.GROUND_Y + 1.0 and Layout.flat_distance(pos) < Layout.inner_radius(Layout.GROUND_Y)
+		var flooded := flood > 0.2 and pos.y < Layout.GROUND_Y + 1.0 and Layout.floods(pos)
 		if fire.w <= 0.02 or flooded:
 			continue
 		# Fire on the gallery cracks the hot glass.
@@ -284,27 +274,30 @@ func explode(prop: Prop) -> void:
 
 func _random_fire_spot() -> Vector3:
 	var roll := randf()
-	if roll < 0.5:  # the gallery
+	if roll < 0.45:  # the gallery
 		return Layout.polar(randf() * 360.0, (Layout.GLASS_RADIUS + Layout.GALLERY_RADIUS) * 0.5, Layout.TOWER_TOP_Y)
-	if roll < 0.8:  # the keepers' room or the watch room
-		var floor_y: float = Layout.MIDDLE_FLOOR_Y if randf() < 0.5 else Layout.UPPER_FLOOR_Y
+	if roll < 0.7:  # the watch room
 		for attempt in 20:
-			var spot := Layout.polar(randf() * 360.0, randf_range(0.8, 3.4), floor_y)
-			if Layout.is_open_floor(spot, floor_y):
+			var spot := Layout.polar(randf() * 360.0, randf_range(0.8, 2.2), Layout.WATCH_ROOM_Y)
+			if Layout.is_open_floor(spot, Layout.WATCH_ROOM_Y):
 				return spot
+	if roll < 0.88:  # down the chimney into the keeper's cottage
+		var half := Layout.COTTAGE_HALF - Vector2.ONE * (Layout.BUILDING_WALL + 0.6)
+		return Vector3(Layout.COTTAGE_CENTER.x + randf_range(-half.x, half.x), Layout.GROUND_Y,
+			Layout.COTTAGE_CENTER.y + randf_range(-half.y, half.y))
 	return Vector3(Layout.JETTY_CENTER.x, Layout.JETTY_Y, randf_range(13.5, 18.5))
 
 
 func _place_name(pos: Vector3) -> String:
 	if pos.y > Layout.TOWER_TOP_Y - 0.5:
 		return "on the gallery"
-	if pos.y > Layout.UPPER_FLOOR_Y - 1.5:
+	if pos.y > Layout.WATCH_ROOM_Y - 1.5:
 		return "in the watch room"
-	if pos.y > 5.0:
-		return "in the keepers' room"
+	if Layout.in_building(pos + Vector3.UP * 0.3):
+		return "in the keeper's cottage" if pos.x < 0.0 else "in the fog signal house"
 	if Layout.on_jetty(pos):
 		return "on the jetty"
-	return "on the ground floor"
+	return "on the ground floor of the tower"
 
 
 ## A spot next to a fire on the same floor (or INF if there's no floor there).
@@ -321,11 +314,12 @@ func _valid_floor(pos: Vector3) -> Vector3:
 			return Vector3.INF
 		var flat := Vector2(pos.x, pos.z).normalized() * clampf(r, Layout.GLASS_RADIUS + 0.3, Layout.GALLERY_RADIUS - 0.3)
 		return Vector3(flat.x, Layout.TOWER_TOP_Y, flat.y)
-	for floor_y: float in [Layout.UPPER_FLOOR_Y, Layout.MIDDLE_FLOOR_Y]:
-		if pos.y > floor_y - 2.0:
-			if not Layout.is_open_floor(pos, floor_y):  # walls, stairs and the stairwell
-				return Vector3.INF
-			return Vector3(pos.x, floor_y, pos.z)
+	if pos.y > Layout.WATCH_ROOM_Y - 2.0:
+		if not Layout.is_open_floor(pos, Layout.WATCH_ROOM_Y):  # walls, the clockwork, stairs and the stairwell
+			return Vector3.INF
+		return Vector3(pos.x, Layout.WATCH_ROOM_Y, pos.z)
+	if pos.y < Layout.GROUND_Y + 1.5 and Layout.in_building(Vector3(pos.x, Layout.GROUND_Y + 0.3, pos.z), -0.3):
+		return Vector3(pos.x, Layout.GROUND_Y, pos.z)
 	if Layout.on_jetty(pos + Vector3.UP * 0.2):
 		return Vector3(clampf(pos.x, 2.8, 4.0), Layout.JETTY_Y, clampf(pos.z, 12.8, 19.2))
 	if pos.y < Layout.GROUND_Y + 1.5 and Layout.is_open_floor(pos, Layout.GROUND_Y):
@@ -342,7 +336,7 @@ func start_wave() -> void:
 	if absf(wave_angle) < 0.6:
 		wave_angle += 1.2  # not straight up the cove (it would wash the boat away every time)
 	wave_left = WAVE_WARNING
-	game._announce.rpc("ROGUE WAVE!", "A giant wave is coming from the %s! Get inside the tower and hold on!" \
+	game._announce.rpc("ROGUE WAVE!", "A giant wave is coming from the %s! Get indoors and hold on!" \
 		% Layout.compass(Vector3(sin(wave_angle), 0, cos(wave_angle))), "lamp_out")
 
 
@@ -370,8 +364,8 @@ func _wave_hits() -> void:
 		boat.push(travel * 5.0)
 	_flood_hold = FLOOD_TIME
 	if game.night >= 3:
-		fail_generator("THE GENERATOR IS FLOODED!")
-	Network.system_message("The ground floor is flooded! It drains in a little while.")
+		jam_clockwork("THE WAVE JAMMED THE CLOCKWORK!")
+	Network.system_message("The water got in down below! It drains in a little while.")
 
 
 # --- Host: every frame ---------------------------------------------------------------------------------
@@ -379,7 +373,7 @@ func _wave_hits() -> void:
 func _physics_process(delta: float) -> void:
 	if multiplayer.is_server():
 		if game.phase == Game.Phase.NIGHT:
-			_run_generator(delta)
+			_run_clockwork(delta)
 			_run_fires(delta)
 		_run_wave(delta)
 	Ocean.flood = flood
@@ -413,13 +407,11 @@ func _process(delta: float) -> void:
 		_wave_mesh.scale = Vector3(1.0, 1.3 * _wave_break, 1.0 + (1.0 - _wave_break) * 0.3)
 		if _alarm.playing:
 			_alarm.stop()
-	# The generator: humming, or smoking and sparking.
-	_generator_smoke.emitting = not generator_ok
-	_generator_sparks.emitting = not generator_ok and randf() < 0.05
-	if generator_ok and not _generator_hum.playing and not Sfx.quitting:
-		_generator_hum.play()
-	elif not generator_ok and _generator_hum.playing:
-		_generator_hum.stop()
+	# The clockwork ticks while it runs.
+	if clockwork_ok and not _clockwork_tick.playing and not Sfx.quitting:
+		_clockwork_tick.play()
+	elif not clockwork_ok and _clockwork_tick.playing:
+		_clockwork_tick.stop()
 
 
 func _draw_fires(delta: float) -> void:
@@ -514,22 +506,6 @@ func _smoke_particles(amount: int, lifetime: float) -> CPUParticles3D:
 	return smoke
 
 
-func _spark_particles() -> CPUParticles3D:
-	var sparks := CPUParticles3D.new()
-	sparks.amount = 12
-	sparks.lifetime = 0.5
-	sparks.one_shot = false
-	sparks.explosiveness = 0.9
-	sparks.mesh = _quad(_fire_material_get(), 0.08)
-	sparks.direction = Vector3.UP
-	sparks.spread = 70.0
-	sparks.initial_velocity_min = 2.0
-	sparks.initial_velocity_max = 4.0
-	sparks.color = Color(1.0, 0.85, 0.4)
-	sparks.emitting = false
-	return sparks
-
-
 static func _quad(material: Material, size: float) -> QuadMesh:
 	var quad := QuadMesh.new()
 	quad.size = Vector2(size, size)
@@ -581,16 +557,29 @@ func _build_flood() -> void:
 	water.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	water.roughness = 0.05
 	water.metallic_specular = 0.9
+	# Water on the tower's ground floor and in the houses (moved up and down as a whole).
+	_flood_mesh = Node3D.new()
+	_flood_mesh.visible = false
+	add_child(_flood_mesh)
 	var disc := CylinderMesh.new()
 	disc.top_radius = Layout.inner_radius(Layout.GROUND_Y) - 0.02
 	disc.bottom_radius = Layout.inner_radius(Layout.GROUND_Y) - 0.02
 	disc.height = 0.04
 	disc.radial_segments = 32
 	disc.material = water
-	_flood_mesh = MeshInstance3D.new()
-	_flood_mesh.mesh = disc
-	_flood_mesh.visible = false
-	add_child(_flood_mesh)
+	var tower := MeshInstance3D.new()
+	tower.mesh = disc
+	_flood_mesh.add_child(tower)
+	for building: Array in Layout.BUILDINGS:
+		var center: Vector2 = building[0]
+		var half: Vector2 = building[1] - Vector2.ONE * Layout.BUILDING_WALL
+		var sheet := BoxMesh.new()
+		sheet.size = Vector3(half.x * 2.0 - 0.02, 0.04, half.y * 2.0 - 0.02)
+		sheet.material = water
+		var pool := MeshInstance3D.new()
+		pool.mesh = sheet
+		pool.position = Vector3(center.x, 0.0, center.y)
+		_flood_mesh.add_child(pool)
 
 
 ## The rogue wave: a long wall of water with a curling, foamy top (built from a side profile).

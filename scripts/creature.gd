@@ -132,11 +132,12 @@ func _think(delta: float) -> void:
 	match state:
 		State.SWIM:
 			var target_radius := Layout.shore_radius(approach_angle) + 0.4
-			var step := minf(SWIM_SPEED * delta, maxf(radius - target_radius, 0.0))
-			pos -= outward * step
+			var next := Layout.swim_step(pos, approach_angle, target_radius, SWIM_SPEED * delta)
+			_face(next - pos if next.distance_to(pos) > 0.001 else -outward)
+			pos = next
 			pos.y = Ocean.height(pos.x, pos.z) - 0.25
-			_face(-outward)
-			if radius <= target_radius + 0.05:
+			if Layout.arrived_at_shore(pos, approach_angle, target_radius):
+				_face(-outward)
 				state = State.CLIMB_ROCK
 		State.CLIMB_ROCK:
 			pos.y += CLIMB_SPEED * 1.3 * delta
@@ -227,7 +228,9 @@ func _knock_off(direction: Vector3) -> void:
 
 
 func _land(pos: Vector3) -> void:
-	approach_angle = atan2(pos.x, pos.z)
+	var start := Layout.clear_start(pos)  # (not through the cottage or the fog signal house)
+	approach_angle = start[0]
+	pos = start[1]
 	global_position = Vector3(pos.x, Layout.ground_y(pos) + 0.3, pos.z)
 	_play_fx.rpc("thud")
 	if _fall_height_damage():
@@ -237,7 +240,7 @@ func _land(pos: Vector3) -> void:
 
 
 func _splash_down(pos: Vector3) -> void:
-	approach_angle = atan2(pos.x, pos.z)
+	approach_angle = Layout.clear_approach(atan2(pos.x, pos.z))
 	global_position = Vector3(pos.x, Ocean.height(pos.x, pos.z) - 0.25, pos.z)
 	_play_fx.rpc("splash")
 	state = State.SWIM

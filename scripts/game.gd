@@ -53,7 +53,7 @@ const UPGRADES := {
 	"fast_motor": {"name": "Fast Lens Motor", "text": "The beams sweep around 30% faster.", "cost": 125, "max": 2},
 	"sea_legs": {"name": "Sea Legs", "text": "Keepers get blown around much less.", "cost": 100, "max": 1},
 	"big_horn": {"name": "Big Horn", "text": "One horn blast guides ships 4 s longer.", "cost": 125, "max": 1},
-	"sturdy_generator": {"name": "Toolbox", "text": "Fixing the generator goes 75% faster.", "cost": 125, "max": 1},
+	"toolbox": {"name": "Toolbox", "text": "Freeing the jammed clockwork goes 75% faster.", "cost": 125, "max": 1},
 	"fast_oars": {"name": "Long Oars", "text": "The rowboat goes 25% faster.", "cost": 100, "max": 2},
 }
 
@@ -116,7 +116,7 @@ var _boss_hold_told := false
 @onready var prop_spawner: MultiplayerSpawner = $PropSpawner
 @onready var creature_spawner: MultiplayerSpawner = $CreatureSpawner
 @onready var ship_spawner: MultiplayerSpawner = $ShipSpawner
-@onready var storage: Area3D = $Tower/Storage
+@onready var storage: Area3D = $Cottage/Storage
 @onready var lamp: Node3D = $Tower/Lamp
 @onready var weather: Node3D = $Weather
 @onready var hud: Hud = $HUD
@@ -201,19 +201,19 @@ func fog_is_thick() -> bool:
 	return fog > 0.5
 
 
-## How fast the lens turns right now (it stops when the generator is broken).
+## How fast the lens turns right now (it stops when the clockwork is jammed).
 func lens_speed() -> float:
-	return beam_speed() if hazards.generator_ok else 0.0
+	return beam_speed() if hazards.clockwork_ok else 0.0
 
 
 ## Ships need the lamp normally, but in thick fog only the horn helps.
-## When the generator is broken the lens is stuck: only ships the beams point at see the light.
+## When the clockwork is jammed the lens is stuck: only ships the beams point at see the light.
 func ship_can_see_light(pos: Vector3) -> bool:
 	if fog_is_thick():
 		return horn_left > 0.0
 	if not lamp_lit():
 		return false
-	if hazards.generator_ok:
+	if hazards.clockwork_ok:
 		return true
 	var offset := pos - Layout.LAMP_POS
 	var yaw := atan2(-offset.x, -offset.z)
@@ -322,7 +322,7 @@ func ship_wrecked(ship: Ship) -> void:
 			% Layout.compass(ship.global_position), "lamp_out")
 
 
-## Someone pressed [E] at a station: the lamp, the horn, the generator, the rain barrel, or near a fire.
+## Someone pressed [E] at a station: the lamp, the horn, the clockwork, the rain barrel, or near a fire.
 @rpc("any_peer", "call_local", "reliable")
 func request_interact(station: String) -> void:
 	if not multiplayer.is_server():
@@ -356,8 +356,8 @@ func request_interact(station: String) -> void:
 			horn_left = horn_duration()
 			_play_at.rpc(Layout.HORN_POS, "horn", 8.0)
 			_send_state()
-		"generator":
-			if player.global_position.distance_to(Layout.GENERATOR_POS) < 3.0:
+		"clockwork":
+			if player.global_position.distance_to(Layout.CLOCKWORK_POS) < 3.0:
 				hazards.repair(id)
 		"rain_barrel":
 			var bucket := _held_prop(id, "bucket")
@@ -433,7 +433,7 @@ func _run_night(delta: float) -> void:
 	if lamp_lit():
 		fuel = maxf(0.0, fuel - burn_rate() * delta)
 		if fuel <= 0.0:
-			_announce.rpc("THE LAMP IS OUT!", "No more oil. Bring oil cans up to the lamp room, quick!", "lamp_out")
+			_announce.rpc("THE LAMP IS OUT!", "No more oil. Bring oil cans from the cottage up to the lamp, quick!", "lamp_out")
 	if fuel < fuel_max() * 0.2 and fuel > 0.0 and not _fuel_warned:
 		_fuel_warned = true
 		Network.system_message("The lamp is running low on oil!")
@@ -451,7 +451,7 @@ func _run_night(delta: float) -> void:
 		if night_time >= event.x and night_time < event.y:
 			fog_now = true
 	if fog_now and not _fog_active:
-		_announce.rpc("FOG IS ROLLING IN", "Ships can't see the lamp! Sound the fog horn in the watch room, one floor below the lamp {interact}.", "horn")
+		_announce.rpc("FOG IS ROLLING IN", "Ships can't see the lamp! Sound the fog horn in the fog signal house {interact}.", "horn")
 	elif not fog_now and _fog_active:
 		Network.system_message("The fog is lifting.")
 	_fog_active = fog_now
@@ -506,7 +506,7 @@ func _plan_events() -> void:
 	var plan := Season.night_plan(night)
 	_schedule("buoy", plan["buoys"], 0.12, 0.7)
 	_schedule("gulls", plan["gulls"], 0.1, 0.85)
-	_schedule("generator", plan["generator"], 0.25, 0.8)
+	_schedule("clockwork", plan["clockwork"], 0.25, 0.8)
 	_schedule("hermit", plan["hermits"], 0.15, 0.8)
 	_schedule("fire", plan["fires"], 0.2, 0.85)
 	_schedule("wave", plan["waves"], 0.35, 0.8)
@@ -534,8 +534,8 @@ func _start_event(kind: String) -> void:
 				var a := angle + i * 0.4
 				_spawn_creature("gull", Vector3(sin(a) * 60.0, 14.0 + i, cos(a) * 60.0), a)
 			_announce.rpc("SEAGULLS!", "They steal oil cans left outside. Yell {yell} near them or whack them {shove}!", "pop")
-		"generator":
-			hazards.fail_generator("THE GENERATOR BROKE DOWN!")
+		"clockwork":
+			hazards.jam_clockwork("THE CLOCKWORK JAMMED!")
 		"hermit":
 			if get_tree().get_nodes_in_group("hermits").size() < MAX_HERMITS:
 				var angle := _sea_angle()
@@ -554,12 +554,12 @@ func _start_event(kind: String) -> void:
 				% Layout.compass(Vector3(sin(angle), 0, cos(angle))), "lamp_out")
 
 
-## A direction around the island, not straight up the cove.
+## A direction around the island, not straight up the cove, and not through the buildings.
 func _sea_angle() -> float:
 	var angle := randf_range(-PI, PI)
 	if absf(angle) < 0.35:
 		angle = 0.35 * signf(angle + 0.001) + angle
-	return angle
+	return Layout.clear_approach(angle)
 
 
 func _update_wind(delta: float) -> void:
@@ -594,8 +594,8 @@ func _make_alert() -> String:
 		parts.append("Lamp oil low!")
 	if glass < glass_max() * 0.35:
 		parts.append("The glass is cracking!" if glass > 0.0 else "The glass is smashed!")
-	if not hazards.generator_ok:
-		parts.append("GENERATOR BROKEN: the lens is stuck!")
+	if not hazards.clockwork_ok:
+		parts.append("CLOCKWORK JAMMED: the lens is stuck!")
 	if not hazards.fires.is_empty():
 		parts.append("FIRE!")
 	if hazards.wave_left > 0.0:
@@ -916,7 +916,7 @@ func _on_player_registered(id: int) -> void:
 		return
 	var info: Dictionary = Network.players[id]
 	var index := players_root.get_child_count()
-	var pos := Vector3(-1.2 + (index % 4) * 0.8, Layout.GROUND_Y + 0.1, 1.6 + floorf(index / 4.0) * 0.8)
+	var pos := Layout.SPAWN_POS + Vector3(-1.1 + (index % 4) * 0.75, 0.1, floorf(index / 4.0) * 0.8)  # in the cottage
 	player_spawner.spawn({"id": id, "name": info["name"], "color": info["color"], "pos": pos})
 
 
@@ -929,7 +929,7 @@ func _on_player_left(id: int) -> void:
 		player.queue_free()
 
 
-## Puts oil cans (and maybe a barrel) next to the lamp-oil shelf on the ground floor.
+## Puts oil cans (and maybe a barrel) next to the lamp-oil rack in the cottage.
 func _restock_oil(cans: int, with_barrel: bool) -> void:
 	var markers := $OilSpawns.get_children()
 	for i in cans:
@@ -941,7 +941,7 @@ func _restock_oil(cans: int, with_barrel: bool) -> void:
 		spawn_prop("barrel", barrel_spot.global_position + Vector3.UP * (Items.bottom_offset("barrel") + 0.05), 0.0)
 
 
-## Makes sure there are two fire buckets by the door.
+## Makes sure there are two fire buckets in the tower.
 func _restock_buckets() -> void:
 	var have := 0
 	for prop: Prop in props_root.get_children():

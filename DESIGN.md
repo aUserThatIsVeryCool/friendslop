@@ -38,12 +38,12 @@ plus enough unlocks to make you want "one more night". Lighthouse Night gets its
 | Station | Where | What you do | Why it's fun |
 |---|---|---|---|
 | **The Lamp** | Top of the tower | Pour in oil, repair cracked glass (*planned:* clean salt off the lens) | Everyone's lives depend on it |
-| **Oil runs** | Storage and the cove | Carry heavy oil cans up three flights of spiral stairs | Stairs + full hands + monsters = chaos |
-| **Fog horn** | Watch room | Sound the horn when fog hides the light | Pure timing and teamwork ("NOW! BLOW IT NOW!") |
+| **Oil runs** | The cottage oil store and the cove | Carry heavy oil cans across the island and up the spiral stair (three full turns) | Stairs + full hands + monsters = chaos |
+| **Fog horn** | Fog signal house | Sound the horn when fog hides the light | Pure timing and teamwork ("NOW! BLOW IT NOW!") |
 | **Salvage** | The cove and the sea | Fish crates out of the water for money | Greedy players get knocked in by eels |
 | **Defense** | Everywhere | Shove creatures off the rocks and the tower | Slapstick combat |
 | **Radio** *(planned)* | Watch room | Ships call in. Answer them for bonus pay or warnings | One player has to talk while everyone else panics |
-| **Generator** ✅ | Ground floor | When it breaks the lens stops turning: hold E to repair it | Someone always gets stuck downstairs |
+| **Clockwork** ✅ | Watch room | When it jams the lens stops turning: hold E to free it and wind it up | Someone always gets stuck halfway up the tower |
 | **Fire fighting** ✅ | Anywhere | Lightning starts fires: fill a bucket at the rain barrel or in the sea | Bucket chains up the stairs |
 | **Rowboat** ✅ | Jetty | Row out to supply buoys and wrecks, haul the cargo home | Splits the crew: high risk, high reward |
 
@@ -69,9 +69,9 @@ plus enough unlocks to make you want "one more night". Lighthouse Night gets its
 | **Storm** (always, getting worse) | Rain, waves, wind gusts push keepers around | ✅ |
 | **Fog bank** | The light is useless for ships. Only the horn works | ✅ |
 | **Lightning** | Flashes and thunder; strikes start fires | ✅ (fires from night 4) |
-| **Generator failure** | The lens stops turning until someone repairs it | ✅ (night 3+) |
+| **Clockwork jam** | The lens stops turning until someone frees the clockwork | ✅ (night 3+) |
 | **Gale** | Massive gusts. Loose items blow into the sea | Planned |
-| **Rogue wave** | Alarm, then a wave knocks over everyone outside, sweeps things away and floods the ground floor | ✅ (night 5+) |
+| **Rogue wave** | Alarm, then a wave knocks over everyone outside, sweeps things away, floods the tower and the houses and can jam the clockwork | ✅ (night 5+) |
 | **Dead calm** | No wind, no rain... and twice as many creatures | Planned |
 
 ---
@@ -79,9 +79,9 @@ plus enough unlocks to make you want "one more night". Lighthouse Night gets its
 ## 6. Upgrades (the shop at dawn)
 
 Current set: **Big Tank, Clean Wick, Wide Lens, Thick Glass, Supply Contract, Fast Lens Motor, Sea Legs, Big Horn,
-Toolbox (faster generator repairs), Long Oars (faster rowing).**
+Toolbox (frees a jammed clockwork faster), Long Oars (faster rowing).**
 The shop offers 3 random ones each dawn; prices go up each time you buy the same one.
-Planned: flare gun, harpoon, oil pulley lift between floors, lightning rod, rope railing, second lamp mirror, ship radio.
+Planned: flare gun, harpoon, an oil hoist up the stairwell, lightning rod, rope railing, second lamp mirror, ship radio.
 
 ## 7. Meta progression (between runs)
 
@@ -97,18 +97,19 @@ Planned: flare gun, harpoon, oil pulley lift between floors, lightning rod, rope
 - ✅ **Proximity voice chat**: louder up close, muffled through walls, push to talk or open mic. It runs over the game's own
   connection now; with Steam lobbies it could move to Steam's voice system.
 - Shoving friends off the gallery, getting blown into the sea while carrying the last oil can.
-- Physics: oil cans tumble down the hatches, wreck salvage floats away on the current.
+- Physics: oil cans tumble down the stairwell, wreck salvage floats away on the current.
 - The horn is deafening if you stand next to it.
 
 ## 9. Scope and what to build next (in order)
 
 1. ✅ **Prototype**: one lighthouse, Brine Crabs, ships, fuel, glass, horn, fog, storm, the shop, a 3-strike rule.
-2. ✅ **Content pass 1**: a season of 7 nights with the giant crab on night 7, gulls, hermit crabs, eels, the generator,
+2. ✅ **Content pass 1**: a season of 7 nights with the giant crab on night 7, gulls, hermit crabs, eels, the clockwork,
    lightning fires, rogue waves, the rowboat with supply buoys and wreck sites. *Still open:* gale nights, the radio.
 3. **Feel pass**: ✅ real models, sounds and music (free assets, see CREDITS.md), ✅ animated keepers and crabs,
    ✅ new UI with a settings menu, ✅ third person view, ✅ proximity voice, ✅ controller support and key rebinding,
-   ✅ graphics quality settings, ✅ dawn gulls and creaking wood. Still to do: an original keeper character (the Godot plush
-   is a stand-in).
+   ✅ graphics quality settings, ✅ dawn gulls and creaking wood, ✅ an accurate light station (a slender tower with one
+   spiral stair, a watch room with the lens clockwork, a lantern with a Fresnel lens, a keeper's cottage and a fog signal
+   house). Still to do: an original keeper character (the Godot plush is a stand-in).
 4. **Steam pass**: Steam lobbies (no more IP addresses), achievements, the store page, a trailer from the funniest clips.
 5. **Content pass 2**: a second and third lighthouse, cosmetics, daily storm.
 

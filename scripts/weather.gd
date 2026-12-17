@@ -176,7 +176,8 @@ func _creak_sounds(delta: float, camera: Camera3D) -> void:
 		return
 	var a := randf() * TAU
 	var r := randf_range(1.0, 2.6)
-	_creak.global_position = Vector3(sin(a) * r, randf_range(Layout.GROUND_Y + 0.5, Layout.TOWER_TOP_Y + 1.0), cos(a) * r)
+	var y := clampf(camera.global_position.y + randf_range(-3.0, 3.0), Layout.GROUND_Y + 0.5, Layout.TOWER_TOP_Y + 1.0)
+	_creak.global_position = Vector3(sin(a) * r, y, cos(a) * r)
 	_creak.stream = Sfx.get_variations("creak")
 	_creak.pitch_scale = randf_range(0.85, 1.1)
 	_creak.volume_db = randf_range(-10.0, -4.0) + _storm_shown * 3.0

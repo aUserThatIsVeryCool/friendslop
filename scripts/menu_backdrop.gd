@@ -6,7 +6,7 @@ extends Node3D
 const GAME_SCENE := "res://scenes/game.tscn"
 ## Scripts that only make things look alive; every other script is removed from the copy.
 const KEEP_SCRIPTS := ["res://scripts/lamp.gd", "res://scripts/bobber.gd", "res://scripts/island.gd", "res://scripts/stairs.gd",
-	"res://scripts/flicker.gd"]
+	"res://scripts/flicker.gd", "res://scripts/clockwork.gd"]
 const ORBIT_SPEED := 0.035  # radians per second
 const ORBIT_RADIUS := 50.0
 const STORM := 0.45
@@ -72,7 +72,7 @@ func _process(delta: float) -> void:
 	_angle += ORBIT_SPEED * delta
 	var height := 9.0 + sin(_angle * 1.7) * 2.0
 	_camera.position = Vector3(sin(_angle) * ORBIT_RADIUS, height, cos(_angle) * ORBIT_RADIUS)
-	_camera.look_at(Vector3(0, 14.0, 0))
+	_camera.look_at(Vector3(0, 15.0, 0))
 	_sea.set_shader_parameter("storm", STORM)
 	_sea.set_shader_parameter("sea_time", Ocean.time())
 

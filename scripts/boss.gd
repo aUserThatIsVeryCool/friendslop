@@ -90,10 +90,12 @@ func _think(delta: float) -> void:
 	match state:
 		State.SWIM:
 			var target_radius := Layout.shore_radius(approach_angle) + 1.2
-			pos -= outward * minf(SWIM_SPEED * speed * delta, maxf(radius - target_radius, 0.0))
+			var next := Layout.swim_step(pos, approach_angle, target_radius, SWIM_SPEED * speed * delta)
+			_face(next - pos if next.distance_to(pos) > 0.001 else -outward)
+			pos = next
 			pos.y = Ocean.height(pos.x, pos.z) - 0.5
-			_face(-outward)
-			if radius <= target_radius + 0.05:
+			if Layout.arrived_at_shore(pos, approach_angle, target_radius):
+				_face(-outward)
 				state = State.CLIMB_ROCK
 		State.CLIMB_ROCK:
 			pos.y += CLIMB_SPEED * 2.0 * speed * delta
@@ -239,8 +241,8 @@ func _splash_down(pos: Vector3) -> void:
 		if game != null:
 			game.boss_defeated()
 		return
-	# Swim out a little and come back from wherever it landed.
-	approach_angle = atan2(pos.x, pos.z)
+	# Swim out a little and come back from wherever it landed (but not through a building).
+	approach_angle = Layout.clear_approach(atan2(pos.x, pos.z))
 	state = State.SWIM
 
 

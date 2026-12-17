@@ -47,7 +47,7 @@ Every key and button can be changed in **Esc → Settings → Controls**, and th
 | **Hold left mouse** | Hold RT | Grab and carry (heavy things need friends) |
 | **Right mouse** | LT | Throw what you're carrying |
 | **Mouse wheel** | RB / D-pad down | Rotate the item you're carrying |
-| **E** | X | Use: lamp, fog horn, generator (hold), rowboat, water bucket |
+| **E** | X | Use: lamp, fog horn, clockwork (hold), rowboat, water bucket |
 | **F** | B | Whack a creature, or shove a friend |
 | **Q** | Y | Yell (scares seagulls away) |
 | **B** (hold) | LB (hold) | Push to talk (voice chat) |
@@ -66,29 +66,38 @@ A run is a **season of 7 nights**. Each night adds something new, and the storm 
 |---|---|
 | 1 | Keep the lamp burning. Row out to supply buoys for extra oil. |
 | 2 | Seagulls steal oil cans left outside. Yell at them or whack them! |
-| 3 | The generator can fail (the lens stops turning). Hermit crabs need two keepers to lift off the glass. |
+| 3 | The clockwork that turns the lens can jam. Hermit crabs need two keepers to lift off the glass. |
 | 4 | Lightning starts fires: grab a bucket. Eels lurk by the jetty. |
-| 5 | Rogue waves flood the ground floor. Get inside when the alarm rings! |
+| 5 | Rogue waves flood the tower and the houses. Get indoors when the alarm rings! |
 | 6 | The worst storm of the season. Everything at once! |
 | 7 | **The giant crab.** It climbs the tower and smashes the glass. Everyone whacks it together to push it off, three times. Dawn won't come while it's on the tower. Beat it and win the season (+$400). |
 
 Get fired (three shipwrecks in one night) and the season starts over at night 1.
 
-### The lighthouse and the island
+### The light station
 
-The tower stands about 26 m over the island. It has four levels, joined by **spiral stairs** that run along the wall
-(you can carry things up them; from the door to the lamp takes about 12 seconds):
+The island is a small **light station** built like the real ones from the 1800s: a slender tower with a keeper's cottage
+and a fog signal house next to it.
 
-| Level | What's there |
+**The tower** is painted in red and white bands and rises about 30 m over the sea, on a granite base. From the arched door,
+one **iron spiral stair** winds three times around the inside wall up to the watch room (small windows light the way and a
+handrail runs along the wall). You can carry things up it: from the door to the lamp takes about 14 seconds.
+
+| Part | What's there |
 |---|---|
-| **Ground floor** | The oil rack, the storage corner for salvage, the generator |
-| **Keepers' room** | Bunks, a table and stool, a rug |
-| **Watch room** | The **fog horn** (by the north-west window), a telescope and the clock |
-| **Lamp room** | The lamp, with a glass door out to the **gallery** that runs around the top |
+| **Ground floor** | The foot of the stairs, a life ring, a few crates. The clockwork's weight hangs down the middle. |
+| **Watch room** | The **clockwork** that turns the lens (its weight sinks slowly down the stairwell), a telescope, the logbook. |
+| **Lantern** | The lamp inside a big **Fresnel lens** (rings of glass prisms in a brass frame), under twelve glass panes. |
+| **Gallery** | The iron balcony around the lantern, through a small door. Crabs climb up to here. |
+| **Dome** | The red roof with a vent ball and a lightning rod. |
+
+**The keeper's cottage** is where everyone starts the night. It holds the **oil store** (the oil cans are on the rack),
+the **salvage corner** (bring salvage here for money), bunks, a table, and a stove that keeps it warm.
+**The fog signal house** on the other side of the tower holds the **fog horn**: its brass trumpets point out to sea.
 
 Outside, the island has a **cove** with a jetty and the rowboat, lamp posts along the path, the ruins of an old watch post
 and a flagpole on the **bluff** to the west, a tool shed on the **knoll** to the east, and an old wreck on the rocks.
-Inside the tower the storm sounds muffled and the rooms echo a little; outside, wind gusts shake your view.
+Indoors the storm sounds muffled and the rooms echo a little; outside, wind gusts shake your view.
 
 The screen stays clean: the clock and night are in the top corner, and the lamp's oil and glass bars only show up when
 they run low or you're near the lamp. **Hold Tab** (D-pad up) to see everything at once. Head bob and camera shake
@@ -96,34 +105,36 @@ can be turned off in **Esc → Settings → Controls**.
 
 ### The night (4 minutes, 10 PM to 6 AM)
 
-- **Keep the lamp burning.** It burns oil all night. Oil cans are on the ground floor. Carry them up the **three flights
-  of stairs** to the lamp room and press **E** at the lamp.
+- **Keep the lamp burning.** It burns oil all night. Oil cans are in the oil store in the **keeper's cottage**. Carry them
+  across to the tower, up the **spiral stair** to the lantern, and press **E** at the lamp.
 - **Guide the ships.** About every 40 seconds a ship passes the reef. If it can't see the light for a few seconds, it crashes.
   **Three shipwrecks in one night and the Lighthouse Authority fires you.** Each ship that passes safely pays $100.
-- **Fog.** When fog rolls in, ships can't see the lamp at all. Someone has to sound the **fog horn** in the watch room, one floor below the lamp (**E**).
+- **Fog.** When fog rolls in, ships can't see the lamp at all. Someone has to sound the **fog horn** in the fog signal house (**E**).
   One blast guides ships for 6 seconds, so keep at it until the fog lifts.
 - **Brine crabs** crawl out of the sea, climb the rocks and the tower, and smash the lamp glass. If the glass breaks,
   the wind blows the lamp out. Whack them with **F** or hit them with something you throw. Knock them off the tower
   and they have to climb all the way up again. The lamp beam scares them while they're on the way.
   Press **E** at the lamp to repair the glass.
 - **Salvage.** Wrecks spill their cargo into the sea, and the current carries it around the island into **the cove**.
-  Bring crates, brass compasses and sea chests to the **storage corner** on the ground floor to turn them into money.
+  Bring crates, brass compasses and sea chests to the **salvage corner** in the cottage to turn them into money.
   Supply boats also drop oil cans off the cove now and then.
 - **The rowboat.** It's tied up next to the jetty. Press **E** to get in; the first keeper in rows, and two more can ride along.
   Row out to **supply buoys** (oil, crates, sometimes a sea chest) and to **wrecks** (a sunken ship leaves a sea chest
   and more on the spot). Markers on the screen show where they are. Press **E** next to cargo to haul it into the boat,
   row back to the jetty or the cove, and carry it in. Meanwhile someone has to keep the lamp going at home!
 - **Seagulls** swoop down and fly off with oil cans that are left outside. Yell (**Q**) near them or whack them so they drop it.
-  Cans inside the tower are safe.
+  Cans indoors are safe.
 - **Hermit crabs** are too heavy for one keeper. When one sits on the lamp glass, **two keepers** grab it together and
   throw it into the sea.
 - **Eels** lurk by the jetty and knock keepers into the water (and out of the rowboat). Whack them while they're up.
-- **The generator** on the ground floor turns the lens. When it breaks, the lens stops and ships only see the light when a beam
-  happens to point their way. **Hold E** at the generator to repair it (faster with more keepers).
-- **Lightning fires.** Lightning can set the tower on fire. Fires grow, spread, burn keepers, burn salvage and make oil cans
-  explode. Fill a **bucket** at the rain barrel by the door (or in the sea) and press **E** to throw the water on the fire.
-- **Rogue waves.** An alarm gives you 8 seconds to get inside. The wave knocks over everyone outside, washes things away and
-  floods the ground floor for a while (the generator may drown too).
+- **The clockwork** in the watch room turns the lens, driven by a weight that sinks down the stairwell. When it jams, the lens
+  stops and ships only see the light when a beam happens to point their way. **Hold E** at the clockwork to free it and wind
+  it up again (faster with more keepers).
+- **Lightning fires.** Lightning can start fires in the cottage, the watch room, on the gallery or the jetty. Fires grow, spread,
+  burn keepers, burn salvage and make oil cans explode. Fill a **bucket** at the rain barrel by the tower door (or in the sea)
+  and press **E** to throw the water on the fire.
+- **Rogue waves.** An alarm gives you 8 seconds to get indoors. The wave knocks over everyone outside, washes things away,
+  floods the ground floor of the tower and the houses for a while, and can jam the clockwork.
 - **Fell in the sea?** Swim to the cove (the current helps you) and walk up the ramp.
 - The storm gets worse during the night and wind gusts push you around outside. Careful on the gallery!
 
@@ -131,7 +142,7 @@ can be turned off in **Esc → Settings → Controls**.
 
 Survive until 6 AM and you get paid. Gulls come back and circle the lighthouse. Then everyone can spend the shared money
 in the **dawn shop** (keys 1, 2, 3): bigger oil tank, cleaner wick, wider beams, thicker glass, more supply drops,
-a faster lens, a bigger horn, sea legs, a toolbox (faster generator repairs) and long oars (faster rowing).
+a faster lens, a bigger horn, sea legs, a toolbox (frees a jammed clockwork faster) and long oars (faster rowing).
 The host presses **R** for the next night.
 
 ### Voice chat
@@ -149,13 +160,14 @@ crew list shows who is talking. In **Esc → Settings → Sound & Voice** choose
 | | |
 |---|---|
 | ![The lighthouse in the storm](docs/storm.jpg) | ![Third person view (V)](docs/third_person.jpg) |
-| ![The island from the west: the bluff, the old wreck, the cove](docs/island.jpg) | ![The tower from below](docs/tower.jpg) |
-| ![The ground floor and the spiral stairs](docs/ground_floor.jpg) | ![The keepers' room](docs/keepers_room.jpg) |
-| ![Fog: sound the horn in the watch room](docs/fog_horn.jpg) | ![The lamp room, a crab on the gallery](docs/lamp_room.jpg) |
+| ![The island from the west: the bluff, the cottage, the tower](docs/island.jpg) | ![The lantern, the gallery and the dome](docs/tower.jpg) |
+| ![The tower door, the keeper's cottage and the fog signal house](docs/entrance.jpg) | ![Up the spiral stair: three turns to the watch room](docs/spiral_stairs.jpg) |
+| ![The keeper's cottage: oil store, salvage corner, bunks](docs/cottage.jpg) | ![The watch room and the clockwork that turns the lens](docs/watch_room.jpg) |
+| ![The Fresnel lens, a crab on the gallery](docs/lamp_room.jpg) | ![Fog: sound the horn in the fog signal house](docs/fog_horn.jpg) |
 | ![Dawn and the shop](docs/dawn_shop.jpg) | ![Settings: rebind keyboard keys and controller buttons](docs/pause.jpg) |
-| ![The rowboat at the jetty](docs/rowboat.jpg) | ![A supply buoy with its marker](docs/supply_buoy.jpg) |
+| ![The rowboat at the jetty](docs/rowboat.jpg) | ![A supply buoy and its marker, seen from the gallery](docs/supply_buoy.jpg) |
 | ![An eel by the jetty](docs/eel.jpg) | ![The giant crab on the gallery (boss night)](docs/giant_crab.jpg) |
-| ![A lightning fire in the keepers' room](docs/fire.jpg) | ![The generator broke down and the ground floor is flooded](docs/generator_flood.jpg) |
+| ![A lightning fire in the cottage](docs/fire.jpg) | ![A rogue wave flooded the tower and jammed the clockwork](docs/flood.jpg) |
 
 ## Playing with friends (free)
 
@@ -184,7 +196,7 @@ The in-game **Credits** screen already shows every credit and license the assets
 ```
 scenes/
   main.tscn      Title menu over a 3D view of the island + empty "Level" slot (a MultiplayerSpawner copies the level to everyone)
-  game.tscn      The island, the tower, lamp, horn, storage, sea and sky, plus the spawners
+  game.tscn      The island, the light station (tower, lantern, cottage, fog signal house), sea and sky, plus the spawners
   player.tscn    A keeper (Godot Plush character in your color, fisherman's hat, lantern, camera)
   prop.tscn      Something you can carry (its model comes from items.gd)
   creature.tscn  A Brine Crab (animated crab model)
@@ -197,7 +209,7 @@ scripts/
   game.gd        The rules: the night, fuel, ships, fog, creatures, money, the shop
   player.gd      Walking, swimming, wind, carrying, using stations, whacking, head bob and camera shake
   season.gd      The plan for the 7 nights (what each night adds)
-  hazards.gd     Generator failures, lightning fires, rogue waves and the flood
+  hazards.gd     The clockwork jamming, lightning fires, rogue waves and the flood
   sites.gd       Supply buoys and wreck sites you can row out to
   rowboat.gd     The rowboat: seats, rowing, cargo (boat_model.gd builds its looks)
   creature.gd    Brine Crab behavior (swim → climb the rocks → walk → climb the tower → smash)
@@ -206,6 +218,7 @@ scripts/
   prop.gd        Carried items: floating, sea current, wind, teamwork lifting
   items.gd       The item list (oil, salvage): add your own here!
   lamp.gd        The rotating lamp and its beams (looks only)
+  clockwork.gd   The clockwork in the watch room: turning wheels, the governor and the sinking weight (looks only)
   weather.gd     Rain, fog, lightning, sky, wind sounds (looks and sounds only)
   layout.gd      Where things are: the island's shape and hills, the floors and stairs (used by the rules, creatures and the current)
   island.gd      Builds the island's ground (hills, cliffs, the cove) from layout.gd

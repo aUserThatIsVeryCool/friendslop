@@ -160,7 +160,8 @@ func _loose(delta: float) -> void:
 	_loose_time += delta
 	if _loose_time < RELATCH_TIME or linear_velocity.length() > 1.0 or Layout.ground_y(pos) == -INF:
 		return
-	approach_angle = atan2(pos.x, pos.z)
+	var start := Layout.clear_start(pos)  # (not through the cottage or the fog signal house)
+	approach_angle = start[0]
 	rotation = Vector3.ZERO
 	if pos.y > Layout.TOWER_TOP_Y - 0.8 and Layout.flat_distance(pos) < Layout.GALLERY_RADIUS + 0.3:
 		brain = Brain.TO_GLASS
@@ -169,6 +170,7 @@ func _loose(delta: float) -> void:
 		global_position = _on_ring(Layout.TOWER_RADIUS_BOTTOM + WALL_GAP, Layout.GROUND_Y + 0.3)
 		brain = Brain.CLIMB_TOWER
 	else:
+		global_position = start[1] + Vector3.UP * 0.3
 		brain = Brain.WALK
 	freeze = true
 	_play_fx.rpc("clang")

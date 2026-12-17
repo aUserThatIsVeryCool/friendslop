@@ -488,14 +488,14 @@ func leave_boat(to_landing := true) -> void:
 		velocity = Vector3.ZERO
 
 
-## Holding [E] at the broken generator fixes it bit by bit (with friends it goes faster).
+## Holding [E] at the jammed clockwork frees it bit by bit (with friends it goes faster).
 func _hold_to_repair(delta: float) -> void:
 	_repair_timer -= delta
 	if _repair_timer > 0.0 or _game == null or not _can_act():
 		return
-	if Input.is_action_pressed("interact") and _station_in_reach() == "generator" and not _game.hazards.generator_ok:
+	if Input.is_action_pressed("interact") and _station_in_reach() == "clockwork" and not _game.hazards.clockwork_ok:
 		_repair_timer = REPAIR_TICK
-		_game.request_interact.rpc_id(1, "generator")
+		_game.request_interact.rpc_id(1, "clockwork")
 
 
 func _pick_anim(swimming: bool) -> Anim:
@@ -514,7 +514,8 @@ func _pick_anim(swimming: bool) -> Anim:
 ## Footsteps come from the walk/run animations, so everyone hears every keeper.
 func _on_footstep(intensity: float) -> void:
 	var surface := "step_ground"
-	if global_position.y > Layout.GROUND_Y + 0.3 or Layout.flat_distance(global_position) < Layout.TOWER_RADIUS_BOTTOM:
+	if global_position.y > Layout.GROUND_Y + 0.3 or Layout.flat_distance(global_position) < Layout.TOWER_RADIUS_BOTTOM \
+			or Layout.in_building(global_position + Vector3.UP * 0.3):
 		surface = "step_wood"
 	elif Ocean.storm > 0.35:
 		surface = "step_wet"
@@ -610,7 +611,7 @@ func interact() -> void:
 			leave_boat()
 		return
 	var station := _station_in_reach()
-	if station.is_empty() or station == "generator":  # (the generator is held down, see _hold_to_repair)
+	if station.is_empty() or station == "clockwork":  # (the clockwork is held down, see _hold_to_repair)
 		return
 	_interact_cooldown = INTERACT_COOLDOWN
 	if station == "boat":
@@ -625,12 +626,12 @@ func _station_in_reach() -> String:
 	var target := ray.get_collider()
 	if target != null and target.has_meta("station"):
 		return target.get_meta("station")
-	if global_position.distance_to(Layout.LAMP_POS) < 2.6:
+	if global_position.distance_to(Layout.LAMP_POS) < 2.8:
 		return "lamp"
 	if global_position.distance_to(Layout.HORN_POS) < 2.2:
 		return "horn"
-	if global_position.distance_to(Layout.GENERATOR_POS) < 1.5:
-		return "generator"
+	if global_position.distance_to(Layout.CLOCKWORK_POS) < 1.7:
+		return "clockwork"
 	return ""
 
 
@@ -798,12 +799,11 @@ func _hint_text() -> String:
 			return _game.lamp_hint(held_prop) if _game != null else ""
 		"horn":
 			return "{interact} Sound the fog horn"
-		"generator":
-			if _game.hazards.generator_ok:
-				return "The generator turns the lamp's lens. It's running fine."
-			if _game.hazards.flood > 0.4:
-				return "The generator is under water! Wait for the flood to drain."
-			return "Hold {interact} to fix the generator (%d%%)   more keepers = faster" % roundi(_game.hazards.generator_fix * 100.0)
+		"clockwork":
+			if _game.hazards.clockwork_ok:
+				return "The clockwork turns the lens. Its weight sinks slowly down the well."
+			return "Hold {interact} to free the jammed clockwork and wind it up (%d%%)   more keepers = faster" \
+				% roundi(_game.hazards.clockwork_fix * 100.0)
 		"rain_barrel":
 			if held_prop != null and is_instance_valid(held_prop) and held_prop.kind == "bucket" and not held_prop.water:
 				return "{interact} Fill the bucket from the rain barrel"
@@ -823,7 +823,7 @@ func _hint_text() -> String:
 		elif held_prop.fuel > 0.0:
 			carrying += "   Bring it to the lamp!"
 		elif held_prop.value > 0:
-			carrying += "   Bring it to the storage room!"
+			carrying += "   Bring it to the salvage corner in the cottage!"
 		return carrying
 	var target := ray.get_collider()
 	var close := target != null and ray.get_collision_point().distance_to(head.global_position) <= SHOVE_RANGE + 0.4
