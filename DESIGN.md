@@ -109,7 +109,10 @@ Planned: flare gun, harpoon, an oil hoist up the stairwell, lightning rod, rope 
    ✅ new UI with a settings menu, ✅ third person view, ✅ proximity voice, ✅ controller support and key rebinding,
    ✅ graphics quality settings, ✅ dawn gulls and creaking wood, ✅ an accurate light station (a slender tower with one
    spiral stair, a watch room with the lens clockwork, a lantern with a Fresnel lens, a keeper's cottage and a fog signal
-   house). Still to do: an original keeper character (the Godot plush is a stand-in).
+   house), ✅ one art style for everything (the world is painted in the plush keepers' soft toy look instead of
+   photo textures), ✅ smaller keepers, a wider spiral stair, and keepers keep their footing in the wind.
+   Still to do: an original keeper character (the Godot plush is a stand-in); when it comes, keep it soft and toy-like
+   so it matches the world (see scripts/toy_style.gd).
 3b. ✅ **Multiplayer flow pass**: a clearer title screen (Play Solo / Host / Join, your keeper in your color, the version number),
    a join window with games on your network and recent servers, automatic port opening (UPnP) and an invite panel with Copy,
    clear connection messages (version, full, timed out, not found), unique names, a lobby in the cottage with a crew board,

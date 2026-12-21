@@ -35,7 +35,7 @@ const LENS_RADIUS := 0.75
 const CLOCKWORK_POS := Vector3(0, WATCH_ROOM_Y, 0)
 ## Stairs: [from angle, to angle (degrees, can be more than one turn), bottom y, top y, width].
 ## The spiral stair turns three times on its way up the tower; the short one goes up into the lantern.
-const STAIRS := [[40.0, 1120.0, GROUND_Y, WATCH_ROOM_Y, 1.1], [65.0, 215.0, WATCH_ROOM_Y, TOWER_TOP_Y, 1.0]]
+const STAIRS := [[40.0, 1120.0, GROUND_Y, WATCH_ROOM_Y, 1.35], [65.0, 215.0, WATCH_ROOM_Y, TOWER_TOP_Y, 1.15]]
 ## Room to walk under a stair (the floor above has a hole where the stair is higher than this).
 const HEADROOM := 2.05
 ## The keeper's cottage (oil store, salvage, bunks) and the fog signal house (the fog horn) next to

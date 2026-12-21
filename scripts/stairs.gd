@@ -20,6 +20,8 @@ const RAIL_BLOCK_HEIGHT := 1.25
 const FLOOR_PATHS := [NodePath("../WatchFloor"), NodePath("../Gallery")]
 ## Where you step off at the top, the railings stop.
 const ARRIVAL_DEGREES := 28.0
+## Strips across the stair for the walking surface (see _build_stair).
+const WALK_STRIPS := 5
 
 var _steps := SurfaceTool.new()
 var _plaster := SurfaceTool.new()
@@ -82,10 +84,13 @@ func _build_stair(i: int) -> void:
 		var t1 := float(k + 1) / segments
 		var in0 := Layout.stair_point(i, t0, 0.0)
 		var in1 := Layout.stair_point(i, t1, 0.0)
-		var out0 := Layout.stair_point(i, t0, 1.0)
-		var out1 := Layout.stair_point(i, t1, 1.0)
-		# The walking surface (a smooth slope under the steps).
-		_collide_quad(in0, out0, out1, in1)
+		# The walking surface (a smooth slope under the steps), in strips across the stair: a spiral
+		# is steeper on the inside, and one wide quad would tilt its triangles too much.
+		for strip in WALK_STRIPS:
+			var a := float(strip) / WALK_STRIPS
+			var b := float(strip + 1) / WALK_STRIPS
+			_collide_quad(Layout.stair_point(i, t0, a), Layout.stair_point(i, t0, b),
+				Layout.stair_point(i, t1, b), Layout.stair_point(i, t1, a))
 		# Under the low part: a wall down to the floor (no crawling under the stairs).
 		if t0 < low_t:
 			_collide_quad(Vector3(in0.x, floor_y, in0.z), in0, in1, Vector3(in1.x, floor_y, in1.z))

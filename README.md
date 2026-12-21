@@ -112,6 +112,10 @@ Outside, the island has a **cove** with a jetty and the rowboat, lamp posts alon
 and a flagpole on the **bluff** to the west, a tool shed on the **knoll** to the east, and an old wreck on the rocks.
 Indoors the storm sounds muffled and the rooms echo a little; outside, wind gusts shake your view.
 
+**One look for everything.** The world is painted in the same soft toy style as the plush keepers: the photo textures
+are read very blurred (their colors stay, the grain, rust and scratches go), with a matte finish and a soft rim of light
+on the edges. The island's grass and rock are painted colors too.
+
 The screen stays clean: the clock and night are in the top corner, and the lamp's oil and glass bars only show up when
 they run low or you're near the lamp. **Hold Tab** (D-pad up) to see everything at once. Head bob and camera shake
 can be turned off in **Esc → Settings → Controls**.
@@ -149,7 +153,8 @@ can be turned off in **Esc → Settings → Controls**.
 - **Rogue waves.** An alarm gives you 8 seconds to get indoors. The wave knocks over everyone outside, washes things away,
   floods the ground floor of the tower and the houses for a while, and can jam the clockwork.
 - **Fell in the sea?** Swim to the cove (the current helps you) and walk up the ramp.
-- The storm gets worse during the night and wind gusts push you around outside. Careful on the gallery!
+- The storm gets worse during the night and wind gusts push you around outside. Standing still with your feet on the
+  ground, you hold your place against normal wind; only strong gusts move you a little. Careful on the gallery!
 
 ### Dawn
 
@@ -240,7 +245,7 @@ scenes/
   hud.tscn       Clock, oil and glass bars, warnings, dawn shop cards, crew list, chat, pause menu
 scripts/
   game.gd        The rules: the night, fuel, ships, fog, creatures, money, the shop
-  player.gd      Walking, swimming, wind, carrying, using stations, whacking, head bob and camera shake
+  player.gd      Walking, swimming, wind (and keeping your footing), carrying, using stations, whacking, head bob and camera shake
   season.gd      The plan for the 7 nights (what each night adds)
   hazards.gd     The clockwork jamming, lightning fires, rogue waves and the flood
   sites.gd       Supply buoys and wreck sites you can row out to
@@ -267,9 +272,11 @@ scripts/
   settings.gd    Autoload: volumes, mouse and stick sensitivity, graphics quality, voice chat mode (saved between launches)
   controls.gd    Autoload: controller support, key rebinding, and the key names shown in hints
   voice.gd       Autoload: voice chat (microphone capture, compression, sending; player.gd plays it in 3D)
+  toy_style.gd   Autoload: gives every textured model and wall the toy look (shaders/toy*.gdshader)
   hud.gd         On-screen UI
   main.gd        The title menu and the join window; menu_backdrop.gd shows the island behind it,
                  keeper_preview.gd your keeper in your color
+shaders/         The toy look (toy.gdshaderinc), the island ground, the lighthouse stripes, the sea and the light beams
 assets/          Models, textures, sounds, music, fonts and the plush character (see CREDITS.md)
 ui/              The UI theme (colors, fonts, buttons) and icons
 tools/           Python scripts that generate game.tscn, the UI scenes and theme, the credits and the audio files
@@ -294,6 +301,9 @@ Voice is sent on its own channel (16 kHz, compressed to about 16 KB/s per speake
   Add it to `WRECK_LOOT` to have wrecks spill it.
 - **Change the level:** edit `tools/make_game_scene.py` and run it (or edit `scenes/game.tscn` in Godot, but then don't run the script again). If you move the tower, floors, stairs or lamp, or reshape the island, update the numbers in `scripts/layout.gd` (the stairs and the ground are built from it when the game starts).
 - **New look for the UI:** colors and fonts are at the top of `tools/make_ui.py`.
+- **New look for the world:** how soft and flat the textures get is set at the top of `scripts/toy_style.gd`; the
+  grass and rock colors are at the top of `shaders/terrain.gdshader`. To keep one model's original look, give its node
+  the meta `toy_keep`.
 - **Your own character:** the keeper is the Godot mascot plush, which is great for a prototype. For a game you sell, swap in an
   original character (the Godot logo is a trademark): replace `assets/characters/godot_plush/` and the `Skin` node in `scenes/player.tscn`.
 - **What to build next:** see the build order in [DESIGN.md](DESIGN.md).

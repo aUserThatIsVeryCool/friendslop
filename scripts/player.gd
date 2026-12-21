@@ -18,7 +18,7 @@ const ANIM_STATES := {
 }
 const HAT_MODEL := "res://assets/models/fishermans_hat/fishermans_hat_1k.gltf"
 const LANTERN_MODEL := "res://assets/models/wooden_lantern_01/wooden_lantern_01_1k.gltf"
-const THIRD_PERSON_OFFSET := Vector3(0.55, 0.35, 3.3)
+const THIRD_PERSON_OFFSET := Vector3(0.45, 0.3, 2.8)
 const RAGDOLL_TIME := 1.1
 
 const WALK_SPEED := 4.5
@@ -26,6 +26,10 @@ const STEP_LENGTH := 0.8  # meters per footstep, for the head bob
 const SPRINT_FOV_BOOST := 7.0
 const SPRINT_SPEED := 7.0
 const SWIM_SPEED := 2.4
+## How much wind (m/s²) a keeper standing on the ground holds against without moving.
+const WIND_GRIP := 12.0
+## A swimming keeper floats with the feet this far under the surface (the head stays above it).
+const SWIM_DEPTH := 0.9
 const CARRY_SPEED_FACTOR := 0.8
 const JUMP_VELOCITY := 5.0
 const MOUSE_SENSITIVITY := 0.0025
@@ -385,12 +389,12 @@ func _physics_process(delta: float) -> void:
 		jump = Input.is_action_just_pressed("jump")
 
 	var water_y := Ocean.surface(global_position)
-	var swimming := global_position.y < water_y - 0.9
+	var swimming := global_position.y < water_y - SWIM_DEPTH + 0.18
 
 	var speed := SPRINT_SPEED if sprinting else WALK_SPEED
 	if swimming:
 		speed = SWIM_SPEED
-	elif water_y > global_position.y + 0.3:
+	elif water_y > global_position.y + 0.25:
 		speed *= 0.6  # wading through the flooded ground floor
 	if held_prop != null:
 		speed *= CARRY_SPEED_FACTOR
@@ -399,7 +403,7 @@ func _physics_process(delta: float) -> void:
 	if swimming:
 		# Float at the surface. You can only climb out where the ground slopes up (the cove).
 		# The sea current helps carry you around the island toward the cove.
-		velocity.y = lerpf(velocity.y, (water_y - 1.1 - global_position.y) * 3.0, 1.0 - exp(-4.0 * delta))
+		velocity.y = lerpf(velocity.y, (water_y - SWIM_DEPTH - global_position.y) * 3.0, 1.0 - exp(-4.0 * delta))
 		var current := Vector3.ZERO
 		if not Layout.in_cove(global_position):
 			current = Layout.current_direction(global_position) * 0.7
@@ -415,10 +419,17 @@ func _physics_process(delta: float) -> void:
 			accel = 1.0  # shoved: slide around helplessly
 		_steer(wish, accel, delta)
 
-	# Storm wind pushes you around outside (only a little when you're down in the water).
+	# Storm wind pushes you around outside. With your feet on the ground you hold your place:
+	# standing still, only the strongest part of a gust makes you stagger, and walking you feel it
+	# a little. In the air it blows you along, and in the water only a little.
 	if _game != null and not Layout.is_sheltered(global_position):
-		var wind_factor := 0.15 if swimming else 1.0
-		velocity += _game.wind_force() * (1.0 - wind_resistance) * wind_factor * delta
+		var push: Vector3 = _game.wind_force() * (1.0 - wind_resistance)
+		if swimming:
+			push *= 0.15
+		elif is_on_floor():
+			var grip := WIND_GRIP if input_dir == Vector2.ZERO else WIND_GRIP * 0.5
+			push = push.normalized() * maxf(push.length() - grip, 0.0) * 0.5
+		velocity += push * delta
 
 	_fall_speed = minf(velocity.y, 0.0)
 	move_and_slide()
@@ -745,7 +756,7 @@ func _make_voice_player() -> void:
 	_voice_out.unit_size = 4.0
 	_voice_out.max_distance = VOICE_RANGE
 	_voice_out.attenuation_filter_cutoff_hz = 20500.0
-	_voice_out.position = Vector3(0, 1.5, 0)
+	_voice_out.position = Vector3(0, 1.2, 0)
 	add_child(_voice_out)
 
 

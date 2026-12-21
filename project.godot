@@ -25,6 +25,7 @@ Music="*res://scripts/music.gd"
 Settings="*res://scripts/settings.gd"
 Controls="*res://scripts/controls.gd"
 Voice="*res://scripts/voice.gd"
+ToyStyle="*res://scripts/toy_style.gd"
 
 [audio]
 

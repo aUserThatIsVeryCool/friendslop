@@ -143,11 +143,11 @@ terrain = sub("ShaderMaterial", shader=TERRAIN_SHADER,
               shader_parameter__grass_albedo=tex("aerial_grass_rock", "diff"),
               shader_parameter__grass_arm=tex("aerial_grass_rock", "arm"))
 reef_rock = pbr("low_tide_rocks", 0.5, (0.55, 0.55, 0.6))
-plaster = pbr("plastered_stone_wall", 0.45, (0.95, 0.9, 0.82))
+plaster = pbr("painted_plaster_wall", 0.45, (0.74, 0.66, 0.56))
 floor_wood = pbr("old_wood_floor", 0.5)
 planks = pbr("old_planks_02", 0.6, (0.85, 0.8, 0.75))
 dark_planks = pbr("old_planks_02", 0.8, (0.45, 0.38, 0.32))
-grate = pbr("metal_grate_rusty", 0.7, metal=0.6)
+grate = pbr("metal_grate_rusty", 0.7, (0.62, 0.62, 0.64), metal=0.6)
 rusty = pbr("green_metal_rust", 0.6, (0.35, 0.4, 0.38), metal=0.5)
 roof_paint = pbr("green_metal_rust", 0.6, (0.95, 0.25, 0.2), metal=0.3)
 iron = mat(0.16, 0.17, 0.18, rough=0.5, metal=0.7)
@@ -266,7 +266,8 @@ for i, angle in enumerate([50, 165, 290]):
 # A little wooden jetty next to the cove.
 plank = sub("BoxMesh", material=planks, size=v3(1.6, 0.12, 7.0))
 post = sub("CylinderMesh", material=dark_planks, top_radius="0.1", bottom_radius="0.1", height="3.4")
-node("Jetty", "StaticBody3D", parent="Decor", position=v3(3.4, 2.44, 16.0))
+# The deck sits 3 cm above the ground, so the grass never shows through it.
+node("Jetty", "StaticBody3D", parent="Decor", position=v3(3.4, 2.47, 16.0))
 node("Deck", "MeshInstance3D", parent="Decor/Jetty", mesh=plank)
 node("Shape", "CollisionShape3D", parent="Decor/Jetty", shape=sub("BoxShape3D", size=v3(1.6, 0.12, 7.0)))
 for i, z in enumerate([-3.2, -1.0, 1.2, 3.3]):
