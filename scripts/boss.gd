@@ -208,6 +208,7 @@ func request_hit(_direction: Vector3) -> void:
 	var player: Player = game.get_player(Network.sender_id()) if game != null else null
 	if player == null or player.global_position.distance_to(global_position) > HIT_RANGE:
 		return
+	game.tally(player.peer_id, "whacks")
 	_add_push(1.0)
 
 

@@ -463,6 +463,45 @@ h.node("ChatLog", "VBoxContainer", chat, unique=True, mouse_filter=IGNORE, size_
 h.node("ChatInput", "LineEdit", chat, unique=True, placeholder_text=q("Say something... (Enter to send, Esc to cancel)"),
        max_length=120, **IN)
 
+# The end of the season (won, or fired): the season's totals and what each keeper did.
+# hud.gd fills in the numbers and builds the crew table (crew_stats.gd has the titles).
+res = h.node("SeasonResults", "ColorRect", root, unique=True, visible=False, color=col((0.01, 0.02, 0.04, 0.55)),
+             layout_mode=1, **full_rect())
+cc = h.node("Center", "CenterContainer", res, layout_mode=1, **full_rect())
+p = h.node("Panel", "PanelContainer", cc, custom_minimum_size=v2(1040, 0), **IN)
+v = h.node("VBox", "VBoxContainer", p, theme_override_constants__separation=12, **IN)
+row = h.node("TitleRow", "HBoxContainer", v, theme_override_constants__separation=14, **IN)
+icon(h, "Icon", row, "lighthouse", 34, modulate=col(AMBER))
+h.node("ResultsTitle", "Label", row, unique=True, theme_type_variation='&"HeaderMedium"', text=q("SEASON WON"), **IN)
+h.node("ResultsNote", "Label", row, unique=True, theme_type_variation='&"Caption"', size_flags_horizontal=3,
+       size_flags_vertical=4, horizontal_alignment=2, autowrap_mode=3,
+       text=q("You kept the light burning for all 7 nights."), **IN)
+tiles = h.node("Tiles", "HBoxContainer", v, theme_override_constants__separation=10, **IN)
+for key, title, svg, color in (("Nights", "nights kept", "moon", None), ("Saved", "ships saved", "ship", MONEY),
+                               ("Wrecks", "ships wrecked", "ship", DANGER), ("Money", "money earned", "coin", None),
+                               ("Crab", "the giant crab", "crab", AMBER)):
+    t = h.node(key + "Tile", "PanelContainer", tiles, theme_type_variation='&"Card"', size_flags_horizontal=3, **IN)
+    tv = h.node("VBox", "VBoxContainer", t, theme_override_constants__separation=0, **IN)
+    trow = h.node("Row", "HBoxContainer", tv, theme_override_constants__separation=6, **IN)
+    icon(h, "Icon", trow, svg, 16, **({"modulate": col(color)} if color else {}))
+    h.node("Caption", "Label", trow, theme_type_variation='&"Caption"', theme_override_font_sizes__font_size=14,
+           text=q(title), **IN)
+    h.node("Result" + key, "Label", tv, unique=True, theme_type_variation='&"HudValue"',
+           theme_override_font_sizes__font_size=30, text=q("0"), **IN)
+h.node("CrewTitle", "Label", v, theme_type_variation='&"HeaderSmall"', text=q("THE CREW"), **IN)
+sc = h.node("ResultsScroll", "ScrollContainer", v, unique=True, horizontal_scroll_mode=0,
+            custom_minimum_size=v2(0, 120), **IN)
+h.node("ResultsGrid", "GridContainer", sc, unique=True, size_flags_horizontal=3, columns=11,
+       theme_override_constants__h_separation=10, theme_override_constants__v_separation=8, **IN)
+h.node("Sep", "HSeparator", v, **IN)
+row = h.node("Buttons", "HBoxContainer", v, theme_override_constants__separation=12, **IN)
+h.node("ResultsHint", "RichTextLabel", row, unique=True, bbcode_enabled=True, fit_content=True, autowrap_mode=3,
+       scroll_active=False, size_flags_horizontal=3, size_flags_vertical=4, mouse_filter=IGNORE,
+       text=q("Waiting for the host to start a new season..."), **IN)
+h.node("LookAroundButton", "Button", row, unique=True, custom_minimum_size=v2(200, 52), text=q("Look around"), **IN)
+h.node("NewSeasonButton", "Button", row, unique=True, theme_type_variation='&"PrimaryButton"',
+       custom_minimum_size=v2(280, 52), text=q("Start a new season"), **IN)
+
 # Pause menu.
 pm = h.node("PauseMenu", "ColorRect", root, unique=True, color=col((0.01, 0.02, 0.04, 0.6)), layout_mode=1, **full_rect())
 cc = h.node("Center", "CenterContainer", pm, layout_mode=1, **full_rect())

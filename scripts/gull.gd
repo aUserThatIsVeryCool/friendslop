@@ -221,6 +221,7 @@ func request_hit(_direction: Vector3) -> void:
 	if player == null or player.global_position.distance_to(global_position) > HIT_RANGE:
 		return
 	_hit_cooldown = 0.3
+	game.tally(player.peer_id, "whacks")
 	scare()
 
 

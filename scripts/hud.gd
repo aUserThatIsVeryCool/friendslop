@@ -30,11 +30,15 @@ const CONTROLS := [
 	["{interact}", "Use: lamp, fog horn, clockwork (hold), boat, bucket"],
 	["{shove}", "Whack a creature / shove a keeper"], ["{yell}", "Yell (scares seagulls)"],
 	["{push_to_talk}", "Push to talk (voice chat)"], ["{toggle_view}", "First / third person view"],
-	["{status}", "Show crew, money and lamp (hold)"],
+	["{status}", "Show crew, money and lamp (hold); season results"],
 	["{chat}", "Chat"], ["{buy_1} {buy_2} {buy_3}", "Buy in the dawn shop"],
 	["{start_shift}", "Sign the logbook: ready (host: start the night)"], ["{pause}", "This menu"],
 ]
 const SITE_NAMES := {"buoy": "SUPPLY BUOY", "wreck": "WRECK"}
+const RESULTS_DELAY := 4.6  # the season results open once the big announcement has faded
+const RESULTS_MAX_HEIGHT := 300.0  # the crew table scrolls when it is taller than this
+const DIM := Color(0.66, 0.71, 0.8)
+const AMBER := Color(1.0, 0.8, 0.42)
 
 var _typing := false
 var _paused := false
@@ -53,6 +57,9 @@ var _glass_share := 1.0
 var _details_until := 0.0  # money and wrecks
 var _crew_until := 0.0
 var _lamp_until := 0.0
+var _results_open := false
+var _results_at := -1.0  # when the season results open by themselves (after the season ends)
+var _results_hash := 0  # what the crew table shows (rebuilt when it changes)
 
 @onready var night_label: Label = %NightLabel
 @onready var clock_label: Label = %ClockLabel
@@ -95,12 +102,15 @@ var _lamp_until := 0.0
 @onready var invite_hint: RichTextLabel = %InviteHint
 @onready var pause_crew: VBoxContainer = %PauseCrew
 @onready var pause_invite: VBoxContainer = %PauseInvite
+@onready var season_results: Control = %SeasonResults
+@onready var results_grid: GridContainer = %ResultsGrid
 
 
 func _ready() -> void:
 	add_to_group("hud")
 	chat_input.hide()
 	pause_menu.hide()
+	season_results.hide()
 	shop_panel.hide()
 	alert_panel.hide()
 	hint_panel.hide()
@@ -109,9 +119,12 @@ func _ready() -> void:
 	chat_input.text_submitted.connect(_on_chat_submitted)
 	%ResumeButton.pressed.connect(_set_paused.bind(false))
 	%LeaveButton.pressed.connect(func() -> void: Network.leave_game())
+	%LookAroundButton.pressed.connect(_set_results_open.bind(false))
+	%NewSeasonButton.pressed.connect(_start_new_season)
 	Network.chat_received.connect(add_chat)
 	Network.player_list_changed.connect(_refresh_crew)
 	Network.player_list_changed.connect(_refresh_pause_crew)
+	Network.player_list_changed.connect(_refresh_results)
 	Network.invite_changed.connect(_refresh_invite)
 	Controls.changed.connect(_build_controls)
 	Controls.device_changed.connect(_build_controls)
@@ -123,13 +136,24 @@ func _ready() -> void:
 	_refresh_invite()
 
 
-## True while the chat box or pause menu is open (so the keeper stands still).
+## True while the chat box, the pause menu or the season results are open (so the keeper stands still).
 func blocks_input() -> bool:
-	return _typing or _paused
+	return _typing or _paused or _results_open
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("pause"):
+	if _results_open:
+		if event.is_action_pressed("pause") or event.is_action_pressed("status"):
+			_set_results_open(false)
+			get_viewport().set_input_as_handled()
+		elif event.is_action_pressed("start_shift") and multiplayer.is_server():
+			_start_new_season()
+			get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("status") and _game != null and _game.season_over() and not _paused and not _typing:
+		_set_results_open(true)
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("pause"):
 		if _typing:
 			_close_chat()
 		else:
@@ -181,21 +205,22 @@ func update_state(game: Game) -> void:
 			night_bar.value = 100.0
 			phase_text = _sign_text("the last night" if Season.is_boss_night(game.night) else "night %d" % game.night, is_host)
 			_update_shop(game)
-		Game.Phase.FIRED:
-			clock_label.text = "Fired"
-			phase_text = "Press {start_shift} to start a new season" if is_host \
-				else "Waiting for the host to start a new season..."
-		Game.Phase.WON:
-			clock_label.text = "Spring"
-			night_bar.value = 100.0
-			phase_text = "Press {start_shift} to start a new season" if is_host \
-				else "Waiting for the host to start a new season..."
-	_set_rich(phase_label, phase_panel, phase_text)
+		Game.Phase.FIRED, Game.Phase.WON:
+			clock_label.text = "Fired" if game.phase == Game.Phase.FIRED else "Spring"
+			if game.phase == Game.Phase.WON:
+				night_bar.value = 100.0
+			phase_text = ("Press {start_shift} to start a new season" if is_host \
+				else "Waiting for the host to start a new season...") + "   {status} Season results"
+	_set_rich(phase_label, phase_panel, phase_text if not _results_open else "")
 	invite_card.visible = is_host and not Network.solo and (game.phase == Game.Phase.LOBBY or game.continued) and not _paused
 	if game.phase != _last_phase:
 		_last_phase = game.phase
 		night_bar.modulate = Color(1.0, 0.85, 0.55) if game.phase == Game.Phase.DAWN else Color.WHITE
 		_refresh_crew()  # (ready ticks only show between nights)
+		_results_at = now + RESULTS_DELAY if game.season_over() else -1.0
+		if not game.season_over() and _results_open:
+			_set_results_open(false)
+	_refresh_results()
 
 
 ## Between nights: what signing the logbook does for this player, and who is ready.
@@ -266,6 +291,9 @@ func _update_shop(game: Game) -> void:
 
 
 func _process(delta: float) -> void:
+	if _results_at > 0.0 and _now() >= _results_at and not _paused and not _typing:
+		_results_at = -1.0
+		_set_results_open(true)
 	if _game != null:
 		_update_boss()
 		_update_waypoints()
@@ -452,6 +480,168 @@ func _close_chat() -> void:
 func _on_chat_submitted(text: String) -> void:
 	Network.send_chat(text)
 	_close_chat()
+
+
+# --- The end of the season: the totals and what each keeper did (crew_stats.gd) --------------------
+
+func _set_results_open(open: bool) -> void:
+	if open and (_game == null or not _game.season_over()):
+		return
+	_results_open = open
+	season_results.visible = open
+	if open:
+		phase_panel.hide()
+		hint_panel.hide()
+		if _banner_tween:
+			_banner_tween.kill()  # (the results say the same thing)
+		banner.modulate.a = 0.0
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open else Input.MOUSE_MODE_CAPTURED
+	if open:
+		_results_hash = 0
+		_refresh_results()
+		var button: Button = %NewSeasonButton if multiplayer.is_server() else %LookAroundButton
+		button.grab_focus()  # so a controller can use it
+
+
+## Are the season results showing?
+func results_open() -> bool:
+	return _results_open
+
+
+func _start_new_season() -> void:
+	if multiplayer.is_server() and _game != null and _game.season_over():
+		_game.request_sign.rpc_id(1)
+
+
+## Fills in the results (only while they are open, and only when something changed).
+func _refresh_results() -> void:
+	if not _results_open or not is_node_ready() or _game == null:
+		return
+	var game := _game
+	var keepers := _results_keepers()
+	var wanted := [game.phase, game.crew_stats, keepers, game.season_saved, game.season_earned].hash()
+	if wanted == _results_hash:
+		return
+	_results_hash = wanted
+	var won := game.phase == Game.Phase.WON
+	%ResultsTitle.text = "SEASON WON!" if won else "YOU'RE FIRED!"
+	if won:
+		%ResultsNote.text = "You kept the light burning for all %d nights%s." \
+			% [Season.NIGHTS, " and sent the giant crab back into the deep" if game.boss_beaten else ""]
+	else:
+		%ResultsNote.text = "Three ships wrecked on night %d. The Lighthouse Authority wants its keys back." % game.night
+	%ResultNights.text = "%d / %d" % [game.nights_survived, Season.NIGHTS]
+	%ResultSaved.text = str(game.season_saved)
+	%ResultWrecks.text = str(game.season_wrecks)
+	%ResultMoney.text = "$%d" % game.season_earned
+	if game.boss_beaten:
+		%ResultCrab.text = "Beaten"
+	elif won or Season.is_boss_night(game.night):
+		%ResultCrab.text = "Got away"
+	else:
+		%ResultCrab.text = "Never met"
+	var is_host := multiplayer.is_server()
+	%NewSeasonButton.visible = is_host
+	var hint := "A new season starts again from night 1, with no money and no upgrades." if is_host \
+		else "Waiting for the host to start a new season..."
+	%ResultsHint.text = key_caps(Controls.expand(hint + "   {status} Look around"))
+	_build_results_table(game.crew_stats, keepers)
+
+
+## Everyone in the crew now (in the order they joined), then those who left during the season:
+## [name, color, note].
+func _results_keepers() -> Array:
+	var keepers: Array = []
+	var named := {}
+	for id: int in Network.players:
+		var info: Dictionary = Network.players[id]
+		named[info["name"]] = true
+		keepers.append([info["name"], info["color"], "you" if id == multiplayer.get_unique_id() else ""])
+	for keeper: String in _game.crew_stats:
+		if not named.has(keeper):
+			keepers.append([keeper, Color(0.5, 0.52, 0.58), "left"])
+	return keepers
+
+
+func _build_results_table(stats: Dictionary, keepers: Array) -> void:
+	for child in results_grid.get_children():
+		results_grid.remove_child(child)
+		child.queue_free()
+	results_grid.columns = 2 + CrewStats.STATS.size()
+	var names: Array = []
+	for keeper: Array in keepers:
+		names.append(keeper[0])
+	var titles := CrewStats.titles(stats, names)
+	# The header, and the best number in each column (it shows in amber).
+	results_grid.add_child(_cell("KEEPER", &"HeaderSmall"))
+	results_grid.add_child(_cell("KNOWN FOR", &"HeaderSmall"))
+	var best := {}
+	for stat: Array in CrewStats.STATS:
+		var header := _cell(stat[1], &"Caption", true)
+		header.add_theme_font_size_override("font_size", 14)
+		results_grid.add_child(header)
+		for keeper: String in names:
+			best[stat[0]] = maxi(best.get(stat[0], 0), CrewStats.value(stats, keeper, stat[0]))
+	for keeper: Array in keepers:
+		var title: Array = titles[keeper[0]]
+		var who := VBoxContainer.new()
+		who.add_theme_constant_override("separation", 0)
+		who.custom_minimum_size = Vector2(170, 0)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 7)
+		var dot := Panel.new()
+		var style := StyleBoxFlat.new()
+		style.bg_color = keeper[1]
+		style.set_corner_radius_all(6)
+		dot.add_theme_stylebox_override("panel", style)
+		dot.custom_minimum_size = Vector2(12, 12)
+		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(dot)
+		var name_label := _cell(keeper[0], &"")
+		name_label.add_theme_font_size_override("font_size", 18)
+		name_label.clip_text = true
+		name_label.custom_minimum_size = Vector2(60, 0)
+		row.add_child(name_label)
+		if not String(keeper[2]).is_empty():
+			row.add_child(_cell(keeper[2], &"Caption"))
+		who.add_child(row)
+		var title_label := _cell(title[0], &"HeaderSmall")
+		title_label.add_theme_font_size_override("font_size", 15)
+		who.add_child(title_label)
+		results_grid.add_child(who)
+		var known := _cell(title[1], &"Caption")
+		known.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		known.custom_minimum_size = Vector2(190, 0)
+		known.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		known.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		results_grid.add_child(known)
+		for stat: Array in CrewStats.STATS:
+			var number := CrewStats.value(stats, keeper[0], stat[0])
+			var cell := _cell(CrewStats.shown(stat[0], number), &"", true)
+			cell.add_theme_font_size_override("font_size", 18)
+			cell.custom_minimum_size = Vector2(50, 0)
+			if number == 0:
+				cell.modulate = Color(DIM, 0.6)
+			elif number == best[stat[0]]:
+				cell.add_theme_color_override("font_color", AMBER)
+			results_grid.add_child(cell)
+	_fit_results_scroll.call_deferred()
+
+
+## The crew table is as tall as it needs to be, up to RESULTS_MAX_HEIGHT (then it scrolls).
+func _fit_results_scroll() -> void:
+	var scroll: ScrollContainer = %ResultsScroll
+	scroll.custom_minimum_size.y = minf(results_grid.get_combined_minimum_size().y, RESULTS_MAX_HEIGHT)
+
+
+func _cell(text: String, variation: StringName, centered := false) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.theme_type_variation = variation
+	label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if centered:
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return label
 
 
 # --- Pause menu -----------------------------------------------------------------------------
@@ -747,7 +937,7 @@ func _update_waypoints() -> void:
 	var camera := get_viewport().get_camera_3d()
 	var screen := waypoints.size
 	# Inside the tower the markers would only clutter the view.
-	waypoints.visible = camera != null and not Layout.is_sheltered(camera.global_position)
+	waypoints.visible = camera != null and not Layout.is_sheltered(camera.global_position) and not _results_open
 	if not waypoints.visible:
 		return
 	for id: int in sites:

@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://scripts/hud.gd" id="1_hud"]
 [ext_resource type="Script" path="res://scripts/settings_panel.gd" id="2_settings_panel"]
@@ -9,6 +9,9 @@
 [ext_resource type="Texture2D" path="res://ui/icons/keeper.svg" id="7_keeper"]
 [ext_resource type="Texture2D" path="res://ui/icons/oil.svg" id="8_oil"]
 [ext_resource type="Texture2D" path="res://ui/icons/glass.svg" id="9_glass"]
+[ext_resource type="Texture2D" path="res://ui/icons/lighthouse.svg" id="10_lighthouse"]
+[ext_resource type="Texture2D" path="res://ui/icons/ship.svg" id="11_ship"]
+[ext_resource type="Texture2D" path="res://ui/icons/crab.svg" id="12_crab"]
 
 [sub_resource type="StyleBoxFlat" id="styleboxflat_1"]
 bg_color = Color(0.55, 0.65, 0.95, 1)
@@ -878,6 +881,296 @@ layout_mode = 2
 unique_name_in_owner = true
 placeholder_text = "Say something... (Enter to send, Esc to cancel)"
 max_length = 120
+layout_mode = 2
+
+[node name="SeasonResults" type="ColorRect" parent="Root"]
+unique_name_in_owner = true
+visible = false
+color = Color(0.01, 0.02, 0.04, 0.55)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1
+anchor_bottom = 1
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Center" type="CenterContainer" parent="Root/SeasonResults"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1
+anchor_bottom = 1
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="Root/SeasonResults/Center"]
+custom_minimum_size = Vector2(1040, 0)
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="Root/SeasonResults/Center/Panel"]
+theme_override_constants/separation = 12
+layout_mode = 2
+
+[node name="TitleRow" type="HBoxContainer" parent="Root/SeasonResults/Center/Panel/VBox"]
+theme_override_constants/separation = 14
+layout_mode = 2
+
+[node name="Icon" type="TextureRect" parent="Root/SeasonResults/Center/Panel/VBox/TitleRow"]
+texture = ExtResource("10_lighthouse")
+custom_minimum_size = Vector2(34, 34)
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+size_flags_vertical = 4
+layout_mode = 2
+modulate = Color(1, 0.8, 0.42, 1)
+
+[node name="ResultsTitle" type="Label" parent="Root/SeasonResults/Center/Panel/VBox/TitleRow"]
+unique_name_in_owner = true
+theme_type_variation = &"HeaderMedium"
+text = "SEASON WON"
+layout_mode = 2
+
+[node name="ResultsNote" type="Label" parent="Root/SeasonResults/Center/Panel/VBox/TitleRow"]
+unique_name_in_owner = true
+theme_type_variation = &"Caption"
+size_flags_horizontal = 3
+size_flags_vertical = 4
+horizontal_alignment = 2
+autowrap_mode = 3
+text = "You kept the light burning for all 7 nights."
+layout_mode = 2
+
+[node name="Tiles" type="HBoxContainer" parent="Root/SeasonResults/Center/Panel/VBox"]
+theme_override_constants/separation = 10
+layout_mode = 2
+
+[node name="NightsTile" type="PanelContainer" parent="Root/SeasonResults/Center/Panel/VBox/Tiles"]
+theme_type_variation = &"Card"
+size_flags_horizontal = 3
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="Root/SeasonResults/Center/Panel/VBox/Tiles/NightsTile"]
+theme_override_constants/separation = 0
+layout_mode = 2
+
+[node name="Row" type="HBoxContainer" parent="Root/SeasonResults/Center/Panel/VBox/Tiles/NightsTile/VBox"]
+theme_override_constants/separation = 6
+layout_mode = 2
+
+[node name="Icon" type="TextureRect" parent="Root/SeasonResults/Center/Panel/VBox/Tiles/NightsTile/VBox/Row"]
+texture = ExtResource("4_moon")
+custom_minimum_size = Vector2(16, 16)
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+size_flags_vertical = 4
+layout_mode = 2
+
+[node name="Caption" type="Label" parent="Root/SeasonResults/Center/Panel/VBox/Tiles/NightsTile/VBox/Row"]
+theme_type_variation = &"Caption"
+theme_override_font_sizes/font_size = 14
+text = "nights kept"
+layout_mode = 2
+
+[node name="ResultNights" type="Label" parent="Root/SeasonResults/Center/Panel/VBox/Tiles/NightsTile/VBox"]
+unique_name_in_owner = true
+theme_type_variation = &"HudValue"
+theme_override_font_sizes/font_size = 30
+text = "0"
+layout_mode = 2
+
+[node name="SavedTile" type="PanelContainer" parent="Root/SeasonResults/Center/Panel/VBox/Tiles"]
+theme_type_variation = &"Card"
+size_flags_horizontal = 3
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="Root/SeasonResults/Center/Panel/VBox/Tiles/SavedTile"]
+theme_override_constants/separation = 0
+layout_mode = 2
+
+[node name="Row" type="HBoxContainer" parent="Root/SeasonResults/Center/Panel/VBox/Tiles/SavedTile/VBox"]
+theme_override_constants/separation = 6
+layout_mode = 2
+
+[node name="Icon" type="TextureRect" parent="Root/SeasonResults/Center/Panel/VBox/Tiles/SavedTile/VBox/Row"]
+texture = ExtResource("11_ship")
+custom_minimum_size = Vector2(16, 16)
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+size_flags_vertical = 4
+layout_mode = 2
+modulate = Color(0.56, 0.9, 0.54, 1)
+
+[node name="Caption" type="Label" parent="Root/SeasonResults/Center/Panel/VBox/Tiles/SavedTile/VBox/Row"]
+theme_type_variation = &"Caption"
+theme_override_font_sizes/font_size = 14
+text = "ships saved"
+layout_mode = 2
+
+[node name="ResultSaved" type="Label" parent="Root/SeasonResults/Center/Panel/VBox/Tiles/SavedTile/VBox"]
+unique_name_in_owner = true
+theme_type_variation = &"HudValue"
+theme_override_font_sizes/font_size = 30
+text = "0"
+layout_mode = 2
+
+[node name="WrecksTile" type="PanelContainer" parent="Root/SeasonResults/Center/Panel/VBox/Tiles"]
+theme_type_variation = &"Card"
+size_flags_horizontal = 3
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="Root/SeasonResults/Center/Panel/VBox/Tiles/WrecksTile"]
+theme_override_constants/separation = 0
+layout_mode = 2
+
+[node name="Row" type="HBoxContainer" parent="Root/SeasonResults/Center/Panel/VBox/Tiles/WrecksTile/VBox"]
+theme_override_constants/separation = 6
+layout_mode = 2
+
+[node name="Icon" type="TextureRect" parent="Root/SeasonResults/Center/Panel/VBox/Tiles/WrecksTile/VBox/Row"]
+texture = ExtResource("11_ship")
+custom_minimum_size = Vector2(16, 16)
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+size_flags_vertical = 4
+layout_mode = 2
+modulate = Color(1, 0.42, 0.35, 1)
+
+[node name="Caption" type="Label" parent="Root/SeasonResults/Center/Panel/VBox/Tiles/WrecksTile/VBox/Row"]
+theme_type_variation = &"Caption"
+theme_override_font_sizes/font_size = 14
+text = "ships wrecked"
+layout_mode = 2
+
+[node name="ResultWrecks" type="Label" parent="Root/SeasonResults/Center/Panel/VBox/Tiles/WrecksTile/VBox"]
+unique_name_in_owner = true
+theme_type_variation = &"HudValue"
+theme_override_font_sizes/font_size = 30
+text = "0"
+layout_mode = 2
+
+[node name="MoneyTile" type="PanelContainer" parent="Root/SeasonResults/Center/Panel/VBox/Tiles"]
+theme_type_variation = &"Card"
+size_flags_horizontal = 3
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="Root/SeasonResults/Center/Panel/VBox/Tiles/MoneyTile"]
+theme_override_constants/separation = 0
+layout_mode = 2
+
+[node name="Row" type="HBoxContainer" parent="Root/SeasonResults/Center/Panel/VBox/Tiles/MoneyTile/VBox"]
+theme_override_constants/separation = 6
+layout_mode = 2
+
+[node name="Icon" type="TextureRect" parent="Root/SeasonResults/Center/Panel/VBox/Tiles/MoneyTile/VBox/Row"]
+texture = ExtResource("5_coin")
+custom_minimum_size = Vector2(16, 16)
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+size_flags_vertical = 4
+layout_mode = 2
+
+[node name="Caption" type="Label" parent="Root/SeasonResults/Center/Panel/VBox/Tiles/MoneyTile/VBox/Row"]
+theme_type_variation = &"Caption"
+theme_override_font_sizes/font_size = 14
+text = "money earned"
+layout_mode = 2
+
+[node name="ResultMoney" type="Label" parent="Root/SeasonResults/Center/Panel/VBox/Tiles/MoneyTile/VBox"]
+unique_name_in_owner = true
+theme_type_variation = &"HudValue"
+theme_override_font_sizes/font_size = 30
+text = "0"
+layout_mode = 2
+
+[node name="CrabTile" type="PanelContainer" parent="Root/SeasonResults/Center/Panel/VBox/Tiles"]
+theme_type_variation = &"Card"
+size_flags_horizontal = 3
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="Root/SeasonResults/Center/Panel/VBox/Tiles/CrabTile"]
+theme_override_constants/separation = 0
+layout_mode = 2
+
+[node name="Row" type="HBoxContainer" parent="Root/SeasonResults/Center/Panel/VBox/Tiles/CrabTile/VBox"]
+theme_override_constants/separation = 6
+layout_mode = 2
+
+[node name="Icon" type="TextureRect" parent="Root/SeasonResults/Center/Panel/VBox/Tiles/CrabTile/VBox/Row"]
+texture = ExtResource("12_crab")
+custom_minimum_size = Vector2(16, 16)
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+size_flags_vertical = 4
+layout_mode = 2
+modulate = Color(1, 0.8, 0.42, 1)
+
+[node name="Caption" type="Label" parent="Root/SeasonResults/Center/Panel/VBox/Tiles/CrabTile/VBox/Row"]
+theme_type_variation = &"Caption"
+theme_override_font_sizes/font_size = 14
+text = "the giant crab"
+layout_mode = 2
+
+[node name="ResultCrab" type="Label" parent="Root/SeasonResults/Center/Panel/VBox/Tiles/CrabTile/VBox"]
+unique_name_in_owner = true
+theme_type_variation = &"HudValue"
+theme_override_font_sizes/font_size = 30
+text = "0"
+layout_mode = 2
+
+[node name="CrewTitle" type="Label" parent="Root/SeasonResults/Center/Panel/VBox"]
+theme_type_variation = &"HeaderSmall"
+text = "THE CREW"
+layout_mode = 2
+
+[node name="ResultsScroll" type="ScrollContainer" parent="Root/SeasonResults/Center/Panel/VBox"]
+unique_name_in_owner = true
+horizontal_scroll_mode = 0
+custom_minimum_size = Vector2(0, 120)
+layout_mode = 2
+
+[node name="ResultsGrid" type="GridContainer" parent="Root/SeasonResults/Center/Panel/VBox/ResultsScroll"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+columns = 11
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 8
+layout_mode = 2
+
+[node name="Sep" type="HSeparator" parent="Root/SeasonResults/Center/Panel/VBox"]
+layout_mode = 2
+
+[node name="Buttons" type="HBoxContainer" parent="Root/SeasonResults/Center/Panel/VBox"]
+theme_override_constants/separation = 12
+layout_mode = 2
+
+[node name="ResultsHint" type="RichTextLabel" parent="Root/SeasonResults/Center/Panel/VBox/Buttons"]
+unique_name_in_owner = true
+bbcode_enabled = true
+fit_content = true
+autowrap_mode = 3
+scroll_active = false
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+text = "Waiting for the host to start a new season..."
+layout_mode = 2
+
+[node name="LookAroundButton" type="Button" parent="Root/SeasonResults/Center/Panel/VBox/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 52)
+text = "Look around"
+layout_mode = 2
+
+[node name="NewSeasonButton" type="Button" parent="Root/SeasonResults/Center/Panel/VBox/Buttons"]
+unique_name_in_owner = true
+theme_type_variation = &"PrimaryButton"
+custom_minimum_size = Vector2(280, 52)
+text = "Start a new season"
 layout_mode = 2
 
 [node name="PauseMenu" type="ColorRect" parent="Root"]

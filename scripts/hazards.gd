@@ -131,6 +131,10 @@ func _run_clockwork(delta: float) -> void:
 	var speed: float = 1.0 + 0.75 * game.level("toolbox")
 	clockwork_fix += repairers() * speed * delta / CLOCKWORK_REPAIR_TIME
 	if clockwork_fix >= 1.0:
+		var now := Time.get_ticks_msec() / 1000.0
+		for id: int in _repairers:
+			if now - float(_repairers[id]) < 0.4:
+				game.tally(id, "clockwork")
 		clockwork_ok = true
 		clockwork_fix = 0.0
 		Network.system_message("The clockwork is wound up and running again. The lens turns!")

@@ -45,6 +45,7 @@ var site_id := 0
 var carrier: Node3D = null
 
 var _holders: Array[int] = []  # host only: peer ids of everyone holding this
+var last_holder := 0  # host only: who picked it up last (the season results credit them for salvage)
 var _last_target := Vector3.ZERO
 var _last_target_valid := false
 var _last_velocity := Vector3.ZERO
@@ -156,6 +157,7 @@ func request_grab() -> void:
 		return
 	_holders.append(id)
 	holder_count = _holders.size()
+	last_holder = id
 	_last_target_valid = false
 	add_collision_exception_with(player)
 	sleeping = false

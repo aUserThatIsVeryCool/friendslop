@@ -56,7 +56,7 @@ Every key and button can be changed in **Esc → Settings → Controls**, and th
 | **Q** | Y | Yell (scares seagulls away) |
 | **B** (hold) | LB (hold) | Push to talk (voice chat) |
 | **V** | R3 (click right stick) | Switch between first and third person view |
-| **Tab** (hold) | D-pad up (hold) | Show the full status: money, wrecks, lamp and the whole crew |
+| **Tab** (hold) | D-pad up (hold) | Show the full status: money, wrecks, lamp and the whole crew (after the season: the results) |
 | **T** or **Enter** | | Chat |
 | **1 / 2 / 3** | D-pad left / up / right | Buy an upgrade in the dawn shop |
 | **Esc** | Start | Pause menu: the crew (voice volume, mute, remove), invite friends, controls and settings (the game keeps running for everyone else) |
@@ -87,6 +87,18 @@ A run is a **season of 7 nights**. Each night adds something new, and the storm 
 | 7 | **The giant crab.** It climbs the tower and smashes the glass. Everyone whacks it together to push it off, three times. Dawn won't come while it's on the tower. Beat it and win the season (+$400). |
 
 Get fired (three shipwrecks in one night) and the season starts over at night 1.
+
+### The end of the season: the results
+
+When the season is won, or the crew gets fired, everyone sees the **season results**: nights kept, ships saved and
+wrecked, money earned, the giant crab, and a table of **what each keeper did**: oil poured, glass fixed, clockwork fixed,
+fires put out, creatures whacked, foghorn blasts, salvage brought in, falls into the sea and shoves.
+Everyone also gets a **title** for the thing they stood out at (Lamplighter, Crab Basher, Sea Dog, Troublemaker...).
+**Look around** (or **Tab**) hides the results, and **Tab** shows them again. The host starts a new season from there
+(**Start a new season**, or **R**). The numbers are kept by name, so a friend who drops out and comes back keeps theirs,
+and they're part of the season save.
+
+![The season results: the crew's totals and what each keeper did](docs/season_results.jpg)
 
 ### The light station
 
@@ -153,7 +165,8 @@ can be turned off in **Esc → Settings → Controls**.
   and press **E** to throw the water on the fire.
 - **Rogue waves.** An alarm gives you 8 seconds to get indoors. The wave knocks over everyone outside, washes things away,
   floods the ground floor of the tower and the houses for a while, and can jam the clockwork.
-- **Fell in the sea?** Swim to the cove (the current helps you) and walk up the ramp.
+- **Fell in the sea?** Swim to the cove (the current helps you) and walk up the ramp. You can come at it from any side:
+  the ramp slopes gently into deep water, and floating junk in your way gets squeezed past.
 - The storm gets worse during the night and wind gusts push you around outside. Standing still with your feet on the
   ground, you hold your place against normal wind; only strong gusts move you a little. Careful on the gallery!
 
@@ -172,7 +185,7 @@ that dawn, with your money, upgrades and the shop's offers) or **start a new one
 The menu shows the saved season under the three big buttons.
 
 - Leaving in the middle of a night is fine: you continue from the dawn before it.
-- Getting fired or winning the season ends it, and its save is deleted.
+- Getting fired or winning the season ends it (with the results screen), and its save is deleted.
 - A new season replaces the saved one once it reaches its first dawn (until then, the old one is still there).
 - The save is a small file, `season.json`, in Godot's user folder for the game
   (Windows: `%APPDATA%\Godot\app_userdata\Lighthouse Night`).
@@ -196,13 +209,13 @@ Too loud, too quiet or too much background noise from one friend? **Esc → Crew
 | ![The lobby at dusk: the crew board in the cottage, with ready ticks](docs/lobby.jpg) | ![Sign the keeper's logbook to get ready (the host's signature starts the night)](docs/logbook.jpg) |
 | ![Join a game: games on your network, recent servers, or type an address](docs/join.jpg) | ![The pause menu: voice volume and mute for each person, Remove, and the invite again](docs/pause_crew.jpg) |
 | ![The lighthouse in the storm](docs/storm.jpg) | ![Third person view (V)](docs/third_person.jpg) |
-| ![The island from the west: the bluff, the cottage, the tower](docs/island.jpg) | ![The lantern, the gallery and the dome](docs/tower.jpg) |
+| ![The island from the west at sunrise: the bluff, the cottage, the tower](docs/island.jpg) | ![The lantern, the gallery and the dome](docs/tower.jpg) |
 | ![The tower door, the keeper's cottage and the fog signal house](docs/entrance.jpg) | ![Up the spiral stair: three turns to the watch room](docs/spiral_stairs.jpg) |
 | ![The keeper's cottage: oil store, salvage corner, bunks](docs/cottage.jpg) | ![The watch room and the clockwork that turns the lens](docs/watch_room.jpg) |
 | ![The Fresnel lens, a crab on the gallery](docs/lamp_room.jpg) | ![Fog: sound the horn in the fog signal house](docs/fog_horn.jpg) |
 | ![Dawn and the shop](docs/dawn_shop.jpg) | ![Next time: continue the saved season, or start a new one](docs/continue.jpg) |
 | ![The pause menu: the crew, invite friends, and settings (rebind keys and controller buttons)](docs/pause.jpg) | ![The rowboat at the jetty](docs/rowboat.jpg) |
-| ![A supply buoy and its marker, seen from the gallery](docs/supply_buoy.jpg) | ![An eel by the jetty](docs/eel.jpg) |
+| ![A supply buoy and its marker, seen from the gallery](docs/supply_buoy.jpg) | ![An eel rising by the jetty, next to the rowboat](docs/eel.jpg) |
 | ![The giant crab on the gallery (boss night)](docs/giant_crab.jpg) | ![A lightning fire in the cottage](docs/fire.jpg) |
 | ![A rogue wave flooded the tower and jammed the clockwork](docs/flood.jpg) | |
 
@@ -257,7 +270,7 @@ scenes/
   gull.tscn, eel.tscn, boss.tscn   Seagull, eel and the giant crab
   rowboat.tscn   The rowboat
   ship.tscn      A passing ship (Dutch ship model, placed by ship.gd)
-  hud.tscn       Clock, oil and glass bars, warnings, dawn shop cards, crew list, chat, pause menu
+  hud.tscn       Clock, oil and glass bars, warnings, dawn shop cards, crew list, chat, season results, pause menu
 scripts/
   game.gd        The rules: the night, fuel, ships, fog, creatures, money, the shop
   player.gd      Walking, swimming, wind (and keeping your footing), carrying, using stations, whacking, head bob and camera shake
@@ -278,6 +291,7 @@ scripts/
   stairs.gd      Builds the spiral stairs and cuts the stairwells from layout.gd
   ocean.gd       The wave formula (the same as shaders/sea.gdshader, so things float on the waves you see)
   season_save.gd Saves the season at dawn (user://season.json) and reads it back for Continue
+  crew_stats.gd  What each keeper did this season, and their titles, for the results screen
   network.gd     Autoload: host/join (ENet), the join handshake (version, full crew, unique names), ready marks, kick,
                  recent servers, invite addresses, chat, saved settings
   discovery.gd   Finds games on the same Wi-Fi/LAN (small UDP broadcasts) and answers for the host

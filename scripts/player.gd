@@ -69,6 +69,9 @@ var _shove_cooldown := 0.0
 var _yell_cooldown := 0.0
 var _interact_cooldown := 0.0
 var _push_cooldown := 0.0
+## Items you are squeezing past (prop -> seconds left) and how long one has blocked you (see _squeeze_past()).
+var _squeezing: Dictionary = {}
+var _blocked := 0.0
 var _ragdoll_left := 0.0
 var _was_on_floor := true
 var _fall_speed := 0.0
@@ -443,6 +446,7 @@ func _physics_process(delta: float) -> void:
 
 	if wish.length_squared() > 0.1:
 		_push_props()
+	_squeeze_past(wish, delta)
 	if global_position.y < -20.0 or Layout.flat_distance(global_position) > 90.0:
 		global_position = Layout.RESCUE_POINT
 		velocity = Vector3.ZERO
@@ -560,6 +564,32 @@ func _push_props() -> void:
 		return
 
 
+## Walking into an item that won't budge (say oil cans washed up on the cove ramp: too heavy to push
+## uphill): after a moment you slip past it. It stops blocking you until you are clear of it.
+func _squeeze_past(wish: Vector3, delta: float) -> void:
+	for key: Variant in _squeezing.keys():
+		if not is_instance_valid(key) or key == held_prop:
+			_squeezing.erase(key)
+			continue
+		var prop := key as Prop
+		_squeezing[prop] -= delta
+		if _squeezing[prop] <= 0.0 and global_position.distance_to(prop.global_position) > prop.radius + 0.8:
+			remove_collision_exception_with(prop)
+			_squeezing.erase(prop)
+	var blocker: Prop = null
+	if wish.length_squared() > 0.1 and Vector2(velocity.x, velocity.z).length() < wish.length() * 0.3:
+		for i in get_slide_collision_count():
+			var prop := get_slide_collision(i).get_collider() as Prop
+			if prop != null and prop != held_prop:
+				blocker = prop
+				break
+	_blocked = _blocked + delta if blocker != null else 0.0
+	if _blocked > 0.4:
+		_blocked = 0.0
+		add_collision_exception_with(blocker)
+		_squeezing[blocker] = 0.5
+
+
 # --- Grabbing, using, throwing ----------------------------------------------------------------------
 
 func _try_grab() -> void:
@@ -667,6 +697,8 @@ func shove() -> void:
 	if target is Player:
 		_shove_cooldown = SHOVE_COOLDOWN
 		target.receive_shove.rpc(direction * SHOVE_FORCE + Vector3.UP * 3.5)
+		if _game != null:
+			_game.keeper_shoved.rpc_id(1)  # for the season results
 	elif target.has_method("request_hit"):  # creatures (crabs, gulls, eels, the boss, hermit shells)
 		_shove_cooldown = SHOVE_COOLDOWN
 		target.request_hit.rpc_id(1, direction)

@@ -3,7 +3,8 @@ extends RefCounted
 ## Saves the season between nights, so the crew can continue it another day.
 ##
 ## The host's game saves at every dawn (and after each purchase in the dawn shop) to user://season.json:
-## the next night, the money, the upgrades, the shop's offers, the lamp's oil and the season's totals.
+## the next night, the money, the upgrades, the shop's offers, the lamp's oil, the season's totals and
+## what each keeper did so far (crew_stats.gd).
 ## Getting fired or winning ends the season, and its save is deleted. Leaving in the middle of a night
 ## is fine: you continue from the dawn before it.
 ## There is one save: Play Solo and Host a Game share it (only the host's computer saves).
@@ -11,6 +12,7 @@ extends RefCounted
 
 const PATH := "user://season.json"
 const FORMAT := 1
+const MAX_STATS_KEEPERS := 32  # keepers who came and went during one season
 const MONTHS := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
 
@@ -66,6 +68,7 @@ static func read() -> Dictionary:
 		"season_earned": maxi(int(_number(raw.get("season_earned"))), 0),
 		"boss_beaten": raw.get("boss_beaten") is bool and raw["boss_beaten"],
 		"crew": crew,
+		"stats": CrewStats.cleaned(raw.get("stats", {}), MAX_STATS_KEEPERS),
 		"saved_at": maxi(int(_number(raw.get("saved_at"))), 0),
 	}
 

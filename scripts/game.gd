@@ -90,6 +90,8 @@ var alert := ""
 ## and no night has been played since (the host's invite card then shows at dawn too).
 var season_id := ""
 var continued := false
+## What each keeper did this season, by name (crew_stats.gd). Clients get it when the season ends.
+var crew_stats: Dictionary = {}
 
 # --- Host only ---
 var _state_timer := 0.0
@@ -111,6 +113,7 @@ var _fuel_warned := false
 var _events: Array = []
 var _boss_spawned := false
 var _boss_hold_told := false
+var _last_swim: Dictionary = {}  # peer id -> when they were last seen swimming (to count falls into the sea)
 
 @onready var players_root: Node3D = $Players
 @onready var props_root: Node3D = $Props
@@ -330,7 +333,36 @@ func ship_wrecked(ship: Ship) -> void:
 			% Layout.compass(ship.global_position), "lamp_out")
 
 
-## Someone pressed [E] at a station: the lamp, the horn, the clockwork, the rain barrel, or near a fire.
+# --- Host: what each keeper did (for the results at the end of the season) -------------------------------
+
+## Host: counts something a keeper did (see crew_stats.gd). Frozen once the season is over.
+func tally(peer_id: int, stat: String, amount := 1) -> void:
+	if multiplayer.is_server() and not season_over() and Network.players.has(peer_id):
+		CrewStats.add(crew_stats, Network.get_player_name(peer_id), stat, amount)
+
+
+## A keeper shoved another keeper (they tell the host, since the shove goes straight to the other keeper).
+@rpc("any_peer", "call_local", "reliable")
+func keeper_shoved() -> void:
+	tally(Network.sender_id(), "shoves")
+
+
+## Host: counts each fall into the sea (a swim counts again after a few seconds on dry land).
+func _count_swims() -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	for player: Player in players_root.get_children():
+		if player.sync_anim != Player.Anim.SWIM:
+			continue
+		if now - float(_last_swim.get(player.peer_id, -100.0)) > 4.0:
+			tally(player.peer_id, "swims")
+		_last_swim[player.peer_id] = now
+
+
+## The season is won, or the crew is fired: the results screen shows.
+func season_over() -> bool:
+	return phase == Phase.FIRED or phase == Phase.WON
+
+
 ## Signing the keeper's logbook in the cottage (or pressing R): the host starts the night (or a
 ## new season); everyone else marks themselves ready on the crew board, or takes it back.
 @rpc("any_peer", "call_local", "reliable")
@@ -358,6 +390,7 @@ func signing_open() -> bool:
 	return phase != Phase.NIGHT
 
 
+## Someone pressed [E] at a station: the lamp, the horn, the clockwork, the rain barrel, or near a fire.
 @rpc("any_peer", "call_local", "reliable")
 func request_interact(station: String) -> void:
 	if not multiplayer.is_server():
@@ -374,12 +407,14 @@ func request_interact(station: String) -> void:
 			if can != null:
 				fuel = minf(fuel_max(), fuel + can.fuel)
 				_fuel_warned = false
+				tally(id, "oil")
 				can.release_everyone()
 				can.queue_free()
 				_play_at.rpc(Layout.LAMP_POS, "glug", 0.0)
 				_send_state()
 			elif glass < glass_max():
 				glass = minf(glass_max(), glass + GLASS_REPAIR)
+				tally(id, "glass")
 				if glass >= glass_max() * 0.5:
 					_glass_was_broken = false
 				_play_at.rpc(Layout.LAMP_POS, "hammer", 0.0)
@@ -389,6 +424,7 @@ func request_interact(station: String) -> void:
 				return
 			_horn_cooldown = HORN_COOLDOWN
 			horn_left = horn_duration()
+			tally(id, "horn")
 			_play_at.rpc(Layout.HORN_POS, "horn", 8.0)
 			_send_state()
 		"clockwork":
@@ -403,6 +439,7 @@ func request_interact(station: String) -> void:
 			var bucket := _held_prop(id, "bucket")
 			if bucket != null and bucket.water and hazards.douse(player):
 				bucket.water = false
+				tally(id, "fires")
 				_send_state()
 
 
@@ -448,6 +485,7 @@ func _physics_process(delta: float) -> void:
 		_housekeeping_timer = 0.5
 		_collect_salvage()
 		_rescue_lost_props()
+		_count_swims()
 
 	_state_timer -= delta
 	if _state_timer <= 0.0:
@@ -744,6 +782,8 @@ func _reset_run() -> void:
 	season_wrecks = 0
 	season_earned = 0
 	boss_beaten = false
+	crew_stats.clear()
+	_last_swim.clear()
 	money = 0
 	owned.clear()
 	offers.clear()
@@ -777,7 +817,7 @@ func _save_season() -> void:
 	SeasonSave.write({
 		"id": season_id, "night": night, "money": money, "owned": owned, "offers": offers, "fuel": fuel,
 		"nights_survived": nights_survived, "season_saved": season_saved, "season_wrecks": season_wrecks,
-		"season_earned": season_earned, "boss_beaten": boss_beaten, "crew": crew,
+		"season_earned": season_earned, "boss_beaten": boss_beaten, "crew": crew, "stats": crew_stats,
 	})
 
 
@@ -794,6 +834,7 @@ func _continue_season(save: Dictionary) -> void:
 	season_wrecks = save["season_wrecks"]
 	season_earned = save["season_earned"]
 	boss_beaten = save["boss_beaten"]
+	crew_stats = save.get("stats", {})
 	fuel = clampf(save["fuel"], fuel_max() * 0.25, fuel_max())
 	glass = glass_max()
 	phase = Phase.DAWN
@@ -834,6 +875,7 @@ func _collect_salvage() -> void:
 		money += prop.value
 		night_earned += prop.value
 		season_earned += prop.value
+		tally(prop.last_holder, "salvage", prop.value)
 		_play_at.rpc(prop.global_position, "cash", 0.0)
 		Network.system_message("Salvaged %s: +$%d" % [prop.display_name, prop.value])
 		prop.release_everyone()
@@ -903,6 +945,7 @@ func _send_state() -> void:
 		"beam": beam_angle, "horn": horn_left, "owned": owned, "offers": offers, "alert": alert,
 		"season": [season_saved, season_wrecks, season_earned], "boss_beaten": boss_beaten,
 		"hazards": hazards.get_state(), "sites": sites.get_state(), "clock": Ocean.local_clock(),
+		"stats": crew_stats if season_over() else {},
 	})
 
 
@@ -933,6 +976,7 @@ func _receive_state(state: Dictionary) -> void:
 		season_wrecks = season[1]
 		season_earned = season[2]
 		boss_beaten = state["boss_beaten"]
+		crew_stats = CrewStats.cleaned(state["stats"], SeasonSave.MAX_STATS_KEEPERS)
 		hazards.set_state(state["hazards"])
 		sites.set_state(state["sites"])
 		# Line up the waves with the host's.

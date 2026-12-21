@@ -257,9 +257,12 @@ static func in_cove(pos: Vector3) -> bool:
 	return absf(pos.x) < COVE_HALF_WIDTH and pos.z > COVE_START_Z
 
 
-## Height of the cove ramp (it slopes from the island down into the sea).
+## Height of the cove ramp (it slopes from the island down into the sea). It runs on deep under the
+## water, below a swimmer's feet even in the lowest wave trough, so swimmers always meet the slope
+## (and walk up it) instead of bumping into the end of the ramp.
+const COVE_RAMP_BOTTOM := -3.0
 static func cove_ramp_y(z: float) -> float:
-	return clampf(GROUND_Y - (z - COVE_START_Z) * 0.4, -1.5, GROUND_Y)
+	return clampf(GROUND_Y - (z - COVE_START_Z) * 0.4, COVE_RAMP_BOTTOM, GROUND_Y)
 
 
 ## True when a point is above the top of the island rock (not over the sea or in the cove).

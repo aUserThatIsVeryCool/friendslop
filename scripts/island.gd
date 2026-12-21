@@ -10,7 +10,9 @@ extends Node3D
 const RINGS := 52
 const SEGMENTS := 200
 ## The cliff below the shore: [how far out (m), how far down (0 = the top, 1 = the sea floor)].
-const CLIFF := [[0.3, 0.2], [0.75, 0.5], [1.5, 0.8], [3.0, 1.0]]
+## The last steps carry the sea floor (and, in the cove, the ramp) further out, so the cove's ramp
+## reaches its deepest point (Layout.COVE_RAMP_BOTTOM) before it ends.
+const CLIFF := [[0.3, 0.2], [0.75, 0.5], [1.5, 0.8], [3.0, 1.0], [6.5, 1.0], [10.0, 1.0]]
 const SEA_FLOOR := -6.0
 
 @export var ground_material: Material
@@ -28,8 +30,10 @@ func _ready() -> void:
 			var flat := direction * shore * float(j) / RINGS
 			top = _height(flat.x, flat.y, Layout.land_height(flat.x, flat.y))
 			points.append(Vector3(flat.x, top, flat.y))
-		# Rugged cliffs: each slice reaches out a little differently.
+		# Rugged cliffs: each slice reaches out a little differently (except in the cove, so its
+		# ramp has a straight end).
 		var rough := 0.75 + 0.5 * absf(sin(angle * 23.0) * cos(angle * 7.0))
+		rough = lerpf(1.0, rough, smoothstep(0.15, 0.3, absf(wrapf(angle, -PI, PI))))
 		for step: Array in CLIFF:
 			var flat := direction * (shore + float(step[0]) * rough)
 			var y := lerpf(top, SEA_FLOOR, step[1])
@@ -75,13 +79,17 @@ func _ready() -> void:
 
 
 ## The cove channel and its ramp cut through everything else (with a short slope at its sides).
+## Under the water the ramp would be a ridge with steep sides, so there it gets gentle, walkable
+## sides instead: a swimmer coming in at an angle walks up onto it rather than getting stuck.
 func _height(x: float, z: float, other: float) -> float:
 	if z <= Layout.COVE_START_Z:
 		return other
-	var inside := 1.0 - smoothstep(Layout.COVE_HALF_WIDTH, Layout.COVE_HALF_WIDTH + 1.0, absf(x))
-	if inside <= 0.0:
-		return other
-	return lerpf(other, Layout.cove_ramp_y(z), inside)
+	var outside := absf(x) - Layout.COVE_HALF_WIDTH  # how far beside the channel
+	var ramp := Layout.cove_ramp_y(z)
+	var height := lerpf(other, ramp, 1.0 - smoothstep(0.0, 1.0, outside))
+	if outside > 0.0:
+		height = maxf(height, ramp - outside * 0.5)
+	return height
 
 
 ## Adds one triangle, facing up (or outward on the cliffs).
