@@ -566,6 +566,12 @@ for name, title, sub_text, svg, primary_tile in (("SoloButton", "Play Solo", "Ju
     m.node("Sub", "Label", tile, horizontal_alignment=1, autowrap_mode=3, mouse_filter=IGNORE, theme_type_variation='&"Caption"',
            theme_override_font_sizes__font_size=13, theme_override_colors__font_color=col((*dark, 0.8) if primary_tile else DIM),
            text=q(sub_text), **IN)
+# A season saved at dawn (season_save.gd): Play Solo or Host continues it (or starts a new one).
+saved = m.node("SavedRow", "HBoxContainer", f, unique=True, visible=False, alignment=1,
+               theme_override_constants__separation=8, **IN)
+icon(m, "Icon", saved, "recent", 16, modulate=col(AMBER))
+m.node("SavedLabel", "Label", saved, unique=True, theme_type_variation='&"Caption"', theme_override_font_sizes__font_size=15,
+       text=q("Saved season: night 4 of 7 is next"), **IN)
 # Advanced: the port, the router and the local network (in a small window, so the menu keeps its size).
 m.node("AdvancedButton", "Button", f, unique=True, theme_type_variation='&"FlatButton"', size_flags_horizontal=0,
        theme_override_font_sizes__font_size=15, text=q("Advanced: port, router, local network"), **IN)
@@ -636,6 +642,17 @@ m.node("LanCheck", "CheckButton", b, unique=True, button_pressed=True,
 m.node("LanHint", "Label", b, theme_type_variation='&"Caption"', autowrap_mode=3, custom_minimum_size=v2(540, 0),
        text=q("Your game appears by itself in their \"Games on your network\" list."), **IN)
 m.node("CloseButton", "Button", b, theme_type_variation='&"PrimaryButton"', custom_minimum_size=v2(0, 50), text=q("Done"), **IN)
+
+# Continue the saved season, or start a new one (opens from Play Solo / Host a Game when a season is saved).
+b = window("SeasonWindow", "Your season", 560)
+m.node("SeasonInfo", "Label", b, unique=True, autowrap_mode=3, custom_minimum_size=v2(500, 0),
+       text=q("Night 4 of 7 is next."), **IN)
+m.node("ContinueButton", "Button", b, unique=True, theme_type_variation='&"PrimaryButton"', custom_minimum_size=v2(0, 54),
+       text=q("Continue the season"), **IN)
+m.node("NewSeasonButton", "Button", b, unique=True, custom_minimum_size=v2(0, 46), text=q("Start a new season"), **IN)
+m.node("NewSeasonHint", "Label", b, theme_type_variation='&"Caption"', autowrap_mode=3, custom_minimum_size=v2(500, 0),
+       text=q("A new season replaces the saved one once it reaches its first dawn."), **IN)
+m.node("CloseButton", "Button", b, theme_type_variation='&"FlatButton"', custom_minimum_size=v2(0, 40), text=q("Back"), **IN)
 
 b = window("SettingsWindow", "Settings", 580)
 m.node("SettingsPanel", "VBoxContainer", b, script=SETTINGS_SCRIPT, custom_minimum_size=v2(0, 420), **IN)

@@ -3,12 +3,13 @@ extends Node
 ##
 ## Play Solo, Host a Game and Join a Game. When you play solo or host, the level (game.tscn) is
 ## put into the slot; the LevelSpawner then copies it to everyone who joins.
+## With a season saved (season_save.gd), Play Solo and Host first ask: continue it, or start a new one?
 ## The join window lists games on the local network (discovery.gd) and servers you joined
 ## before, and takes any address ("192.168.1.20", "203.0.113.5:7800").
 ## Layout: scenes/main.tscn (made by tools/make_ui.py).
 ##
 ## Command line shortcuts (handy for testing with several windows):
-##   --host  --solo         host (or play solo) right away
+##   --host  --solo         host (or play solo) right away (a new season; add --continue for the saved one)
 ##   --join=127.0.0.1       join right away (also "--join=127.0.0.1:7800")
 ##   --name=Bob  --port=7777  --no-upnp  --no-lan
 
@@ -43,7 +44,9 @@ const INFO_COLOR := Color(0.85, 0.9, 1.0)
 @onready var cancel_button: Button = %CancelButton
 @onready var backdrop: Node3D = $Backdrop
 var _from_command_line := false  # (settings given as flags are for this run only)
-@onready var windows: Array[Control] = [%SettingsWindow, %CreditsWindow, %HelpWindow, %JoinWindow, %AdvancedWindow]
+@onready var windows: Array[Control] = [%SettingsWindow, %CreditsWindow, %HelpWindow, %JoinWindow, %AdvancedWindow,
+	%SeasonWindow]
+var _play_solo := false  # which button opened the season window
 
 
 func _ready() -> void:
@@ -56,8 +59,14 @@ func _ready() -> void:
 	%Preview.texture = keeper_viewport.get_texture()
 	%Version.text = "Version %s  ·  made with Godot %d.%d" % [Network.version, Engine.get_version_info()["major"],
 		Engine.get_version_info()["minor"]]
-	solo_button.pressed.connect(_on_host_pressed.bind(true))
-	host_button.pressed.connect(_on_host_pressed.bind(false))
+	solo_button.pressed.connect(_on_play_pressed.bind(true))
+	host_button.pressed.connect(_on_play_pressed.bind(false))
+	%ContinueButton.pressed.connect(func() -> void:
+		_close_window(%SeasonWindow)
+		_on_host_pressed(_play_solo, SeasonSave.read()))
+	%NewSeasonButton.pressed.connect(func() -> void:
+		_close_window(%SeasonWindow)
+		_on_host_pressed(_play_solo))
 	join_button.pressed.connect(_open_join_window)
 	join_address_button.pressed.connect(func() -> void: _join(address_edit.text))
 	address_edit.text_submitted.connect(_join)
@@ -79,6 +88,7 @@ func _ready() -> void:
 	Network.discovery.games_changed.connect(_refresh_lan_list)
 	level_root.child_entered_tree.connect(_on_level_started)
 	_build_swatches()
+	_refresh_saved()
 	_set_busy(false)
 	_set_status("")
 	_set_join_status("")
@@ -144,8 +154,31 @@ func _build_swatches() -> void:
 
 # --- Solo and hosting ------------------------------------------------------------------------------
 
-func _on_host_pressed(solo: bool) -> void:
+## Play Solo / Host a Game: with a saved season, ask first (continue it or start a new one).
+func _on_play_pressed(solo: bool) -> void:
+	var saved := SeasonSave.read()
+	if saved.is_empty():
+		_on_host_pressed(solo)
+		return
+	_play_solo = solo
+	%SeasonInfo.text = SeasonSave.long_text(saved)
+	%ContinueButton.text = "Continue: %s" % SeasonSave.night_name(saved["night"])
+	_open_window(%SeasonWindow)
+	%ContinueButton.grab_focus()
+
+
+## The saved season under the three big buttons (if there is one).
+func _refresh_saved() -> void:
+	var saved := SeasonSave.read()
+	%SavedRow.visible = not saved.is_empty()
+	if not saved.is_empty():
+		%SavedLabel.text = "Saved season: " + SeasonSave.short_text(saved)
+
+
+## Starts a solo or hosted game: a new season, or the given saved one (SeasonSave.read()).
+func _on_host_pressed(solo: bool, season := {}) -> void:
 	_apply_menu_settings()
+	Network.season_to_continue = season
 	var err := Network.host_game(solo)
 	if err != OK:
 		if solo:
@@ -281,6 +314,7 @@ func _on_disconnected(reason: String) -> void:
 	backdrop.set_active(true)
 	keeper_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	Music.play("menu", 0.7)
+	_refresh_saved()
 	_set_busy(false)
 	_set_status(reason, reason != "You left the game.")
 	_focus_for_controller()
@@ -323,6 +357,7 @@ func _set_join_status(text: String, is_error := false) -> void:
 func _handle_command_line() -> void:
 	var action := ""
 	var address := ""
+	var season := {}
 	for arg in OS.get_cmdline_user_args():
 		# Test launches with flags don't overwrite the saved settings.
 		_from_command_line = _from_command_line or arg.begins_with("--name=") or arg.begins_with("--port=") \
@@ -337,14 +372,16 @@ func _handle_command_line() -> void:
 			lan_check.button_pressed = false
 		elif arg == "--host" or arg == "--solo":
 			action = arg.substr(2)
+		elif arg == "--continue":
+			season = SeasonSave.read()
 		elif arg.begins_with("--join"):
 			action = "join"
 			address = arg.get_slice("=", 1) if arg.contains("=") else Network.last_address
 	match action:
 		"host":
-			_on_host_pressed.call_deferred(false)
+			_on_host_pressed.call_deferred(false, season)
 		"solo":
-			_on_host_pressed.call_deferred(true)
+			_on_host_pressed.call_deferred(true, season)
 		"join":
 			address_edit.text = address
 			_join.call_deferred(address)

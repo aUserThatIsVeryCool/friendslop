@@ -56,6 +56,8 @@ var connect_timeout := CONNECT_TIMEOUT
 var players: Dictionary = {}
 ## True in a solo game (nobody else can join).
 var solo := false
+## Set by the menu before hosting: a saved season to continue (SeasonSave.read()), or {} for a new one.
+var season_to_continue: Dictionary = {}
 ## Joining: the host's address and port (also what a client can pass on to friends).
 var host_address := ""
 var host_port := 0

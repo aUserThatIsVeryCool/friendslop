@@ -35,6 +35,7 @@ In Godot, open **Debug → Customize Run Instances…**, enable **multiple insta
 Give the first instance the launch argument `--host` and the second `--join=127.0.0.1`.
 Press F5 and two windows open, already connected. Other launch arguments: `--solo`, `--name=Keeper`, `--port=7800`,
 `--no-upnp` and `--no-lan`. They only apply to that launch and don't change your saved settings.
+`--host` and `--solo` start a new season; add `--continue` to pick up the saved one.
 
 ## How to play
 
@@ -163,6 +164,19 @@ in the **dawn shop** (keys 1, 2, 3): bigger oil tank, cleaner wick, wider beams,
 a faster lens, a bigger horn, sea legs, a toolbox (frees a jammed clockwork faster) and long oars (faster rowing).
 Everyone signs the logbook again when they're ready, and the host's signature starts the next night (**R** works too).
 
+### Continue another day
+
+The season is **saved at every dawn** (and again after each purchase in the shop), on the host's computer.
+Next time, click **Play Solo** or **Host a Game**: the game asks whether to **continue the season** (you're back at
+that dawn, with your money, upgrades and the shop's offers) or **start a new one**. Friends just join as usual.
+The menu shows the saved season under the three big buttons.
+
+- Leaving in the middle of a night is fine: you continue from the dawn before it.
+- Getting fired or winning the season ends it, and its save is deleted.
+- A new season replaces the saved one once it reaches its first dawn (until then, the old one is still there).
+- The save is a small file, `season.json`, in Godot's user folder for the game
+  (Windows: `%APPDATA%\Godot\app_userdata\Lighthouse Night`).
+
 ### Voice chat
 
 Voice chat works over the same connection as the game, so there's nothing extra to set up.
@@ -186,10 +200,11 @@ Too loud, too quiet or too much background noise from one friend? **Esc → Crew
 | ![The tower door, the keeper's cottage and the fog signal house](docs/entrance.jpg) | ![Up the spiral stair: three turns to the watch room](docs/spiral_stairs.jpg) |
 | ![The keeper's cottage: oil store, salvage corner, bunks](docs/cottage.jpg) | ![The watch room and the clockwork that turns the lens](docs/watch_room.jpg) |
 | ![The Fresnel lens, a crab on the gallery](docs/lamp_room.jpg) | ![Fog: sound the horn in the fog signal house](docs/fog_horn.jpg) |
-| ![Dawn and the shop](docs/dawn_shop.jpg) | ![The pause menu: the crew, invite friends, and settings (rebind keys and controller buttons)](docs/pause.jpg) |
-| ![The rowboat at the jetty](docs/rowboat.jpg) | ![A supply buoy and its marker, seen from the gallery](docs/supply_buoy.jpg) |
-| ![An eel by the jetty](docs/eel.jpg) | ![The giant crab on the gallery (boss night)](docs/giant_crab.jpg) |
-| ![A lightning fire in the cottage](docs/fire.jpg) | ![A rogue wave flooded the tower and jammed the clockwork](docs/flood.jpg) |
+| ![Dawn and the shop](docs/dawn_shop.jpg) | ![Next time: continue the saved season, or start a new one](docs/continue.jpg) |
+| ![The pause menu: the crew, invite friends, and settings (rebind keys and controller buttons)](docs/pause.jpg) | ![The rowboat at the jetty](docs/rowboat.jpg) |
+| ![A supply buoy and its marker, seen from the gallery](docs/supply_buoy.jpg) | ![An eel by the jetty](docs/eel.jpg) |
+| ![The giant crab on the gallery (boss night)](docs/giant_crab.jpg) | ![A lightning fire in the cottage](docs/fire.jpg) |
+| ![A rogue wave flooded the tower and jammed the clockwork](docs/flood.jpg) | |
 
 ## Playing with friends (free)
 
@@ -262,6 +277,7 @@ scripts/
   island.gd      Builds the island's ground (hills, cliffs, the cove) from layout.gd
   stairs.gd      Builds the spiral stairs and cuts the stairwells from layout.gd
   ocean.gd       The wave formula (the same as shaders/sea.gdshader, so things float on the waves you see)
+  season_save.gd Saves the season at dawn (user://season.json) and reads it back for Continue
   network.gd     Autoload: host/join (ENet), the join handshake (version, full crew, unique names), ready marks, kick,
                  recent servers, invite addresses, chat, saved settings
   discovery.gd   Finds games on the same Wi-Fi/LAN (small UDP broadcasts) and answers for the host

@@ -86,6 +86,10 @@ var owned: Dictionary = {}
 var offers: Array = []
 ## Short warning for the HUD ("Ship in danger!").
 var alert := ""
+## Host: this season's id in the save file (see season_save.gd), and whether it was continued from a save
+## and no night has been played since (the host's invite card then shows at dawn too).
+var season_id := ""
+var continued := false
 
 # --- Host only ---
 var _state_timer := 0.0
@@ -142,6 +146,10 @@ func _ready() -> void:
 		_restock_oil(5, true)
 		_restock_buckets()
 		_wind_angle = randf() * TAU
+		season_id = SeasonSave.new_id()
+		if not Network.season_to_continue.is_empty():
+			_continue_season(Network.season_to_continue)
+			Network.season_to_continue = {}
 	hud.update_state(self)
 
 
@@ -417,6 +425,7 @@ func request_buy(slot: int) -> void:
 	glass = glass_max()
 	Network.system_message("%s bought %s!" % [Network.get_player_name(Network.sender_id()), UPGRADES[upgrade]["name"]])
 	_play_at.rpc(Layout.LAMP_POS, "cash", 0.0)
+	_save_season()
 	_send_state()
 
 
@@ -635,9 +644,8 @@ func _make_alert() -> String:
 
 
 func _start_night() -> void:
-	if phase == Phase.LOBBY:
-		night = 1
 	phase = Phase.NIGHT
+	continued = false
 	Network.clear_ready()
 	night_time = 0.0
 	wrecks = 0
@@ -695,12 +703,14 @@ func _end_night() -> void:
 	_announce.rpc("DAWN: NIGHT %d SURVIVED!" % night,
 		"Ships saved: %d   Wrecks: %d   Earned tonight: $%d" % [ships_saved, wrecks, night_earned], "win")
 	night += 1
+	_save_season()
 	_send_state()
 
 
 ## The last night is over: the season is won.
 func _win_season() -> void:
 	phase = Phase.WON
+	SeasonSave.delete(season_id)
 	dawn = 1.0
 	storm = 0.05
 	glass = glass_max()
@@ -712,6 +722,7 @@ func _win_season() -> void:
 
 func _fire_crew() -> void:
 	phase = Phase.FIRED
+	SeasonSave.delete(season_id)
 	alert = ""
 	dawn = 0.5
 	_events.clear()
@@ -725,6 +736,8 @@ func _fire_crew() -> void:
 func _reset_run() -> void:
 	phase = Phase.LOBBY
 	Network.clear_ready()
+	season_id = SeasonSave.new_id()
+	continued = false
 	night = 1
 	nights_survived = 0
 	season_saved = 0
@@ -749,6 +762,45 @@ func _reset_run() -> void:
 	_restock_buckets()
 	_announce.rpc("A NEW SEASON", "The Lighthouse Authority hired a new crew. (It's you again.)", "bell")
 	_send_state()
+
+
+# --- Host: saving and continuing the season (season_save.gd) --------------------------------------------
+
+## Saves where the season stands (at dawn and after each purchase).
+func _save_season() -> void:
+	if phase != Phase.DAWN:
+		return
+	var crew: Array[String] = []
+	for id: int in Network.players:
+		if id != multiplayer.get_unique_id():
+			crew.append(Network.get_player_name(id))
+	SeasonSave.write({
+		"id": season_id, "night": night, "money": money, "owned": owned, "offers": offers, "fuel": fuel,
+		"nights_survived": nights_survived, "season_saved": season_saved, "season_wrecks": season_wrecks,
+		"season_earned": season_earned, "boss_beaten": boss_beaten, "crew": crew,
+	})
+
+
+## Picks a saved season back up: the morning before its next night, with the dawn shop open.
+func _continue_season(save: Dictionary) -> void:
+	season_id = save["id"]
+	continued = true
+	night = save["night"]
+	money = save["money"]
+	owned = save["owned"]
+	offers = save["offers"]
+	nights_survived = save["nights_survived"]
+	season_saved = save["season_saved"]
+	season_wrecks = save["season_wrecks"]
+	season_earned = save["season_earned"]
+	boss_beaten = save["boss_beaten"]
+	fuel = clampf(save["fuel"], fuel_max() * 0.25, fuel_max())
+	glass = glass_max()
+	phase = Phase.DAWN
+	dawn = 1.0
+	storm = 0.1
+	_announce.rpc("THE SEASON GOES ON", "%s is next. Spend your $%d at the dawn shop, then sign the logbook." \
+		% [SeasonSave.night_name(night), money], "bell")
 
 
 func _roll_offers() -> Array:

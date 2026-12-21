@@ -117,7 +117,8 @@ Planned: flare gun, harpoon, an oil hoist up the stairwell, lightning rod, rope 
    a join window with games on your network and recent servers, automatic port opening (UPnP) and an invite panel with Copy,
    clear connection messages (version, full, timed out, not found), unique names, a lobby in the cottage with a crew board,
    ready marks and the keeper's logbook, kick for the host, and per-person voice volume and mute.
-   *Still open:* saving a season to continue later, and an end-of-season screen with the crew's stats.
+   ✅ The season is saved at every dawn and can be continued from the menu (Play Solo / Host ask: continue or new).
+   *Still open:* an end-of-season screen with the crew's stats.
 4. **Steam pass**: Steam lobbies (invites through Steam, no addresses at all), achievements, the store page, a trailer from the funniest clips.
 5. **Content pass 2**: a second and third lighthouse, cosmetics, daily storm.
 

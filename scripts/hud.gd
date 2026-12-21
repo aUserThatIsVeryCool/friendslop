@@ -191,7 +191,7 @@ func update_state(game: Game) -> void:
 			phase_text = "Press {start_shift} to start a new season" if is_host \
 				else "Waiting for the host to start a new season..."
 	_set_rich(phase_label, phase_panel, phase_text)
-	invite_card.visible = is_host and not Network.solo and game.phase == Game.Phase.LOBBY and not _paused
+	invite_card.visible = is_host and not Network.solo and (game.phase == Game.Phase.LOBBY or game.continued) and not _paused
 	if game.phase != _last_phase:
 		_last_phase = game.phase
 		night_bar.modulate = Color(1.0, 0.85, 0.55) if game.phase == Game.Phase.DAWN else Color.WHITE
@@ -464,7 +464,22 @@ func _set_paused(paused: bool) -> void:
 	if paused:
 		_refresh_pause_crew()
 		_refresh_invite()
+		_refresh_pause_note()
 		%ResumeButton.grab_focus()  # so a controller can use the menu
+
+
+## The line next to PAUSED: what happens to the season if you leave now (the host saves it at dawn).
+func _refresh_pause_note() -> void:
+	var note: Label = pause_menu.get_node("Center/Panel/VBox/TitleRow/Note")
+	note.text = "The night goes on for everyone else!" if not Network.solo else "The storm doesn't stop while you're here!"
+	if _game == null or not multiplayer.is_server():
+		return
+	match _game.phase:
+		Game.Phase.DAWN:
+			note.text = "The season is saved: you can continue it from the menu."
+		Game.Phase.NIGHT:
+			if _game.night > 1:
+				note.text = "Leaving now? You can continue from the last dawn."
 
 
 # --- Pause menu: the crew (voice volume, mute, remove) and inviting friends ----------------------------

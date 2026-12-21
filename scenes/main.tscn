@@ -9,8 +9,8 @@
 [ext_resource type="FontFile" path="res://assets/fonts/Lilita_One/LilitaOne-Regular.ttf" id="7_lilitaone-regular"]
 [ext_resource type="Texture2D" path="res://ui/icons/host.svg" id="8_host"]
 [ext_resource type="Texture2D" path="res://ui/icons/join.svg" id="9_join"]
-[ext_resource type="Texture2D" path="res://ui/icons/wifi.svg" id="10_wifi"]
-[ext_resource type="Texture2D" path="res://ui/icons/recent.svg" id="11_recent"]
+[ext_resource type="Texture2D" path="res://ui/icons/recent.svg" id="10_recent"]
+[ext_resource type="Texture2D" path="res://ui/icons/wifi.svg" id="11_wifi"]
 
 [sub_resource type="Gradient" id="gradient_1"]
 offsets = PackedFloat32Array(0, 0.42, 0.75)
@@ -352,6 +352,30 @@ theme_override_colors/font_color = Color(0.66, 0.71, 0.8, 1)
 text = "Play on a friend's island"
 layout_mode = 2
 
+[node name="SavedRow" type="HBoxContainer" parent="Menu/Root/Side/VBox/Card/Form"]
+unique_name_in_owner = true
+visible = false
+alignment = 1
+theme_override_constants/separation = 8
+layout_mode = 2
+
+[node name="Icon" type="TextureRect" parent="Menu/Root/Side/VBox/Card/Form/SavedRow"]
+texture = ExtResource("10_recent")
+custom_minimum_size = Vector2(16, 16)
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+size_flags_vertical = 4
+layout_mode = 2
+modulate = Color(1, 0.8, 0.42, 1)
+
+[node name="SavedLabel" type="Label" parent="Menu/Root/Side/VBox/Card/Form/SavedRow"]
+unique_name_in_owner = true
+theme_type_variation = &"Caption"
+theme_override_font_sizes/font_size = 15
+text = "Saved season: night 4 of 7 is next"
+layout_mode = 2
+
 [node name="AdvancedButton" type="Button" parent="Menu/Root/Side/VBox/Card/Form"]
 unique_name_in_owner = true
 theme_type_variation = &"FlatButton"
@@ -484,7 +508,7 @@ theme_override_constants/separation = 8
 layout_mode = 2
 
 [node name="Icon" type="TextureRect" parent="Menu/Root/JoinWindow/Center/Panel/VBox/LanTitle"]
-texture = ExtResource("10_wifi")
+texture = ExtResource("11_wifi")
 custom_minimum_size = Vector2(16, 16)
 expand_mode = 1
 stretch_mode = 5
@@ -525,7 +549,7 @@ theme_override_constants/separation = 8
 layout_mode = 2
 
 [node name="Icon" type="TextureRect" parent="Menu/Root/JoinWindow/Center/Panel/VBox/RecentTitle"]
-texture = ExtResource("11_recent")
+texture = ExtResource("10_recent")
 custom_minimum_size = Vector2(16, 16)
 expand_mode = 1
 stretch_mode = 5
@@ -664,6 +688,71 @@ layout_mode = 2
 theme_type_variation = &"PrimaryButton"
 custom_minimum_size = Vector2(0, 50)
 text = "Done"
+layout_mode = 2
+
+[node name="SeasonWindow" type="ColorRect" parent="Menu/Root"]
+unique_name_in_owner = true
+visible = false
+color = Color(0.01, 0.02, 0.04, 0.7)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1
+anchor_bottom = 1
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Center" type="CenterContainer" parent="Menu/Root/SeasonWindow"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1
+anchor_bottom = 1
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="Menu/Root/SeasonWindow/Center"]
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="Menu/Root/SeasonWindow/Center/Panel"]
+theme_override_constants/separation = 14
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Menu/Root/SeasonWindow/Center/Panel/VBox"]
+theme_type_variation = &"HeaderMedium"
+text = "Your season"
+layout_mode = 2
+
+[node name="SeasonInfo" type="Label" parent="Menu/Root/SeasonWindow/Center/Panel/VBox"]
+unique_name_in_owner = true
+autowrap_mode = 3
+custom_minimum_size = Vector2(500, 0)
+text = "Night 4 of 7 is next."
+layout_mode = 2
+
+[node name="ContinueButton" type="Button" parent="Menu/Root/SeasonWindow/Center/Panel/VBox"]
+unique_name_in_owner = true
+theme_type_variation = &"PrimaryButton"
+custom_minimum_size = Vector2(0, 54)
+text = "Continue the season"
+layout_mode = 2
+
+[node name="NewSeasonButton" type="Button" parent="Menu/Root/SeasonWindow/Center/Panel/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 46)
+text = "Start a new season"
+layout_mode = 2
+
+[node name="NewSeasonHint" type="Label" parent="Menu/Root/SeasonWindow/Center/Panel/VBox"]
+theme_type_variation = &"Caption"
+autowrap_mode = 3
+custom_minimum_size = Vector2(500, 0)
+text = "A new season replaces the saved one once it reaches its first dawn."
+layout_mode = 2
+
+[node name="CloseButton" type="Button" parent="Menu/Root/SeasonWindow/Center/Panel/VBox"]
+theme_type_variation = &"FlatButton"
+custom_minimum_size = Vector2(0, 40)
+text = "Back"
 layout_mode = 2
 
 [node name="SettingsWindow" type="ColorRect" parent="Menu/Root"]
